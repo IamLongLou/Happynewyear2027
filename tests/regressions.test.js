@@ -351,3 +351,24 @@ test("image object URLs are revoked after success and failure", async () => {
   );
   assert.deepEqual(revoked, ["blob:test-image", "blob:test-image"]);
 });
+
+test("static hosting skips the config API and falls back to config.json", async () => {
+  const html = await fs.readFile(new URL("../index.html", import.meta.url), "utf8");
+  const start = html.indexOf("async function loadConfig()");
+  const end = html.indexOf("function subtitleText()", start);
+  const loadConfig = html.slice(start, end);
+
+  assert.match(
+    loadConfig,
+    /if \(\["localhost", "127\.0\.0\.1"\]\.includes\(window\.location\.hostname\)\)/
+  );
+  assert.match(loadConfig, /fetch\("\.\/config\.json"/);
+});
+
+test("tree rotation supports touch pointers without requesting camera access", async () => {
+  const html = await fs.readFile(new URL("../index.html", import.meta.url), "utf8");
+
+  assert.match(html, /#canvas-container canvas\s*\{[^}]*touch-action:\s*none/s);
+  assert.match(html, /canvas\.addEventListener\("pointermove"/);
+  assert.doesNotMatch(html, /getUserMedia|initMediaPipe|@mediapipe\/tasks-vision/);
+});

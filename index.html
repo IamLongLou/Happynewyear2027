@@ -246,30 +246,6 @@
         margin: 0;
       }
 
-      #webcam-wrapper {
-        width: 140px;
-        height: 105px;
-        border: 1px solid rgba(212, 175, 55, 0.3);
-        background: rgba(0, 0, 0, 0.5);
-        border-radius: 8px;
-        overflow: hidden;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        margin-bottom: 10px;
-        backdrop-filter: blur(4px);
-      }
-
-      #webcam-preview {
-        width: 100%;
-        height: 100%;
-        transform: scaleX(-1);
-      }
-
-      #webcam {
-        display: none;
-      }
-
       .btn-group {
         display: flex;
         flex-direction: column;
@@ -512,7 +488,6 @@
         "imports": {
           "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
           "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
-          "@mediapipe/tasks-vision": "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3/+esm",
           "gifuct-js": "https://cdn.jsdelivr.net/npm/gifuct-js@2.1.2/+esm"
         }
       }
@@ -550,10 +525,8 @@
         </button>
       </div>
 
-      <div class="controls-container">
-        <div id="webcam-wrapper">
-          <canvas id="webcam-preview"></canvas>
-        </div>
+      <div class="hint-container">
+        <div class="hint-text"><p>Drag or swipe to rotate</p></div>
       </div>
     </div>
 
@@ -619,7 +592,6 @@
       </div>
     </div>
 
-    <video id="webcam" autoplay playsinline></video>
     <audio id="bg-music" loop></audio>
     <script type="module">
       import * as THREE from "three";
@@ -628,7 +600,6 @@
       import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
       import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
       import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-      import { FilesetResolver, HandLandmarker } from "@mediapipe/tasks-vision";
       import { parseGIF, decompressFrames } from "gifuct-js";
       import { animateGifFrames, getGifBackgroundColor, loadTextureFromObjectURL } from "./image-utils.js";
 
@@ -679,14 +650,12 @@
         prevMode: "TREE",
         focusIndex: -1,
         focusTarget: null,
-        hand: { detected: false, x: 0, y: 0 },
         pointer: { dragging: false, id: null, x: 0, y: 0, autoRotateResumeAt: 0 },
         rotation: { x: 0, y: 0 },
         isFestiveLocked: false,
         isEndingLocked: false,
         cableCarLaunched: false,
 
-        oneFingerStart: 0,
         nickMorphTriggered: false,
       };
 
@@ -718,7 +687,6 @@
       // Cable cars
       let cableCars = [];
 
-      let handLandmarker, video, webcamCanvas, webcamCtx;
       let circleTexture;
       let audioEl;
       let nickPoints = null;
@@ -760,14 +728,16 @@
 
       // Có server.js: đọc /api/config (sửa được). Không có: đọc config.json (chỉ xem).
       async function loadConfig() {
-        try {
-          const res = await fetch("./api/config", { cache: "no-store" });
-          if (res.ok) {
-            applyConfig(await res.json());
-            settingsEditable = true;
-            return;
-          }
-        } catch {}
+        if (["localhost", "127.0.0.1"].includes(window.location.hostname)) {
+          try {
+            const res = await fetch("./api/config", { cache: "no-store" });
+            if (res.ok) {
+              applyConfig(await res.json());
+              settingsEditable = true;
+              return;
+            }
+          } catch {}
+        }
         try {
           const res = await fetch("./config.json", { cache: "no-store" });
           if (res.ok) applyConfig(await res.json());
@@ -1236,7 +1206,6 @@
         setTimeout(() => loader.remove(), 800);
 
         animate();
-        initMediaPipe();
       }
 
       // ==========================================
@@ -2858,212 +2827,6 @@
       }
 
       // ==========================================
-      // MediaPipe
-      // ==========================================
-      async function initMediaPipe() {
-        try {
-          video = document.getElementById("webcam");
-          webcamCanvas = document.getElementById("webcam-preview");
-          webcamCtx = webcamCanvas.getContext("2d");
-          webcamCanvas.width = 160;
-          webcamCanvas.height = 120;
-
-          const vision = await FilesetResolver.forVisionTasks(
-            "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3/wasm"
-          );
-          handLandmarker = await HandLandmarker.createFromOptions(vision, {
-            baseOptions: {
-              modelAssetPath:
-                "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",
-              delegate: "GPU",
-            },
-            runningMode: "VIDEO",
-            numHands: 1, // ✅ keep 1 hand (as your current design)
-          });
-
-          if (navigator.mediaDevices?.getUserMedia) {
-            const stream = await navigator.mediaDevices.getUserMedia({
-              video: {
-                width: { ideal: 1280 },
-                height: { ideal: 720 },
-                frameRate: { ideal: 30, max: 30 },
-              },
-              audio: false,
-            });
-            video.srcObject = stream;
-            video.addEventListener("loadeddata", predictWebcam);
-          }
-        } catch (err) {
-          console.warn("MediaPipe Init Failed:", err);
-          const wrapper = document.getElementById("webcam-wrapper");
-          if (wrapper) wrapper.style.display = "none";
-        }
-      }
-
-      let lastVideoTime = -1;
-      async function predictWebcam() {
-        if (video.currentTime !== lastVideoTime) {
-          lastVideoTime = video.currentTime;
-          if (handLandmarker) {
-            const result = handLandmarker.detectForVideo(
-              video,
-              performance.now()
-            );
-            drawSkeleton(result);
-            processGestures(result);
-          }
-        }
-        requestAnimationFrame(predictWebcam);
-      }
-
-      function drawSkeleton(result) {
-        webcamCtx.clearRect(0, 0, webcamCanvas.width, webcamCanvas.height);
-        if (result.landmarks && result.landmarks.length > 0) {
-          const lm = result.landmarks[0];
-          const w = webcamCanvas.width;
-          const h = webcamCanvas.height;
-          webcamCtx.strokeStyle = "#eebb66";
-          webcamCtx.lineWidth = 2;
-          webcamCtx.fillStyle = "#ffffff";
-          const connections = HandLandmarker.HAND_CONNECTIONS;
-          for (let conn of connections) {
-            const v1 = lm[conn.start];
-            const v2 = lm[conn.end];
-            webcamCtx.beginPath();
-            webcamCtx.moveTo(v1.x * w, v1.y * h);
-            webcamCtx.lineTo(v2.x * w, v2.y * h);
-            webcamCtx.stroke();
-          }
-          for (let p of lm) {
-            webcamCtx.beginPath();
-            webcamCtx.arc(p.x * w, p.y * h, 2, 0, 2 * Math.PI);
-            webcamCtx.fill();
-          }
-        }
-      }
-
-      function processGestures(result) {
-        if (result.landmarks && result.landmarks.length > 0) {
-          const audio = document.getElementById("bg-music");
-          const iconSpan = document.querySelector("#music-toggle span");
-
-          // ✅ chỉ auto-play nếu user chưa chủ động pause
-          if (audio && audio.paused && !STATE.musicUserPaused) {
-            audio
-              .play()
-              .then(() => {
-                if (iconSpan) iconSpan.textContent = "♫";
-              })
-              .catch(() => {});
-          }
-        }
-        if (result.landmarks && result.landmarks.length > 0) {
-          STATE.hand.detected = true;
-          const lm = result.landmarks[0];
-          STATE.hand.x = (1 - lm[9].x - 0.5) * 2;
-          STATE.hand.y = (lm[9].y - 0.5) * 2;
-
-          const thumbTip = lm[4];
-          const indexTip = lm[8];
-          const indexPip = lm[6];
-          const middleTip = lm[12];
-          const middlePip = lm[10];
-          const ringTip = lm[16];
-          const ringPip = lm[14];
-          const pinkyTip = lm[20];
-          const pinkyPip = lm[18];
-
-          const pinchDist = Math.hypot(
-            thumbTip.x - indexTip.x,
-            thumbTip.y - indexTip.y
-          );
-
-          const indexExtended = indexTip.y < indexPip.y;
-          const middleExtended = middleTip.y < middlePip.y;
-          const ringExtended = ringTip.y < ringPip.y;
-          const pinkyExtended = pinkyTip.y < pinkyPip.y;
-
-          const middleCurled = middleTip.y > middlePip.y - 0.02;
-          const ringCurled = ringTip.y > ringPip.y - 0.02;
-          const pinkyCurled = pinkyTip.y > pinkyPip.y - 0.02;
-
-          const isVictory =
-            indexExtended && middleExtended && ringCurled && pinkyCurled;
-
-          const isOpen =
-            indexExtended && middleExtended && ringExtended && pinkyExtended;
-
-          const isFist =
-            !indexExtended &&
-            !middleExtended &&
-            !ringExtended &&
-            !pinkyExtended &&
-            pinchDist > 0.05;
-
-          // ✅ ONE FINGER (index) — trigger morph ONLY in ENDING
-          const isOneFinger =
-            indexExtended && middleCurled && ringCurled && pinkyCurled;
-
-          let currentScatterValue = 0;
-          if (foliageSystem && foliageSystem.material.uniforms.uScatter) {
-            currentScatterValue =
-              foliageSystem.material.uniforms.uScatter.value;
-          }
-
-          if (STATE.isEndingLocked) {
-            // ✅ In ending: wait one-finger hold to morph
-            if (!STATE.nickMorphTriggered) {
-              if (isOneFinger) {
-                if (!STATE.oneFingerStart)
-                  STATE.oneFingerStart = performance.now();
-                if (performance.now() - STATE.oneFingerStart > 250) {
-                  triggerNickMorph();
-                }
-              } else {
-                STATE.oneFingerStart = 0;
-              }
-            }
-          } else if (STATE.isFestiveLocked) {
-            if (isFist) {
-              STATE.isEndingLocked = true;
-            }
-          } else {
-            if (
-              isVictory &&
-              STATE.mode === "TREE" &&
-              currentScatterValue < 0.1
-            ) {
-              STATE.mode = "FESTIVE";
-              STATE.isFestiveLocked = true;
-              setBackground("BLUE");
-            } else if (pinchDist < 0.1) {
-              if (STATE.mode !== "FOCUS") {
-                STATE.prevMode = STATE.mode;
-                STATE.mode = "FOCUS";
-                const photos = particleSystem.filter((p) => p.type === "PHOTO");
-                if (photos.length)
-                  STATE.focusTarget =
-                    photos[Math.floor(Math.random() * photos.length)].mesh;
-              }
-            } else if (isOpen) {
-              STATE.mode = "SCATTER";
-              STATE.focusTarget = null;
-            } else {
-              if (STATE.mode === "FOCUS") {
-                STATE.mode = STATE.prevMode || "TREE";
-                STATE.focusTarget = null;
-              } else {
-                STATE.mode = "TREE";
-              }
-            }
-          }
-        } else {
-          STATE.hand.detected = false;
-          if (!STATE.isFestiveLocked) STATE.mode = "TREE";
-        }
-      }
-
-      // ==========================================
       // Typewriter
       // ==========================================
       function triggerNickMorph() {
@@ -3130,11 +2893,6 @@
 
         if (STATE.pointer.dragging) {
           // Pointer movement already updated the target rotation.
-        } else if (STATE.hand.detected) {
-          const targetRotY = STATE.hand.x * Math.PI * 0.5;
-          const targetRotX = STATE.hand.y * Math.PI * 0.2;
-          STATE.rotation.y += (targetRotY - STATE.rotation.y) * 3.0 * dt;
-          STATE.rotation.x += (targetRotX - STATE.rotation.x) * 3.0 * dt;
         } else if (performance.now() >= STATE.pointer.autoRotateResumeAt) {
           STATE.rotation.y += 0.1 * dt;
           STATE.rotation.x = THREE.MathUtils.lerp(STATE.rotation.x, 0, dt * 2);
