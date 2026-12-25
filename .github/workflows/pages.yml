@@ -32,6 +32,7 @@ jobs:
         run: |
           mkdir -p site
           cp index.html config.json site/
+          cp image-utils.js site/
           cp -R assets site/assets
       - name: Upload site artifact
         uses: actions/upload-pages-artifact@v4
