@@ -127,7 +127,7 @@ Vì vậy:
 
 Sau khi bật GitHub Pages với nguồn **GitHub Actions** và workflow triển khai chạy thành công, trang sẽ ở:
 
-https://iamlonglou.github.io/DevForge/
+https://iamlonglou.github.io/Happynewyear2027/
 
 Bản online là **chỉ xem**: cây, ảnh và nhạc được phục vụ công khai; nút Settings bị ẩn và không thể lưu/chỉnh sửa. Muốn thay đổi nội dung, cập nhật `config.json` hoặc `assets/` trong repo rồi đẩy lên nhánh `main` để triển khai lại. Bản chạy local bằng `start.bat` vẫn giữ đầy đủ Settings.
 
