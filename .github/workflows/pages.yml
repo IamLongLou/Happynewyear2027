@@ -34,9 +34,9 @@ jobs:
           cp index.html config.json site/
           cp -R assets site/assets
       - name: Upload site artifact
-        uses: actions/upload-pages-artifact@fc324d3567104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        uses: actions/upload-pages-artifact@v4
         with:
           path: ./site
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        uses: actions/deploy-pages@v4
