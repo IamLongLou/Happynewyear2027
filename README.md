@@ -1,6 +1,6 @@
-# 🎄 Xmas Tree
+# 🎉 Happy New Year 2027
 
-Cây thông Noel 3D lấp lánh, điều khiển bằng **cử chỉ tay** qua webcam. Có nhạc nền, ảnh kỷ niệm treo quanh cây, pháo hoa và lời chúc chạy chữ ở cuối.
+Cây thông Năm Mới 2027 3D lấp lánh, điều khiển bằng **cử chỉ tay** qua webcam. Có nhạc nền, ảnh kỷ niệm treo quanh cây, pháo hoa và lời chúc chạy chữ ở cuối.
 
 Chạy local để đổi **ảnh, nhạc, tên người nhận, lời chúc, chữ ký và màu lá** ngay trên trang. Bản GitHub Pages là chỉ xem; ảnh có thể lưu ngoài repository bằng Supabase Storage.
 
@@ -20,7 +20,7 @@ Chọn **một** trong hai cách.
 
 ### Cách A: tải file ZIP (dễ nhất)
 
-1. Mở https://github.com/qbao0111/xmas-tree
+1. Mở https://github.com/IamLongLou/Happynewyear2027
 2. Bấm nút xanh **`<> Code`** → **Download ZIP**.
 3. Giải nén file vừa tải: chuột phải → *Extract All…* (Windows) hoặc nhấp đúp (Mac).
 
@@ -29,10 +29,10 @@ Chọn **một** trong hai cách.
 Nếu máy có [git](https://git-scm.com/downloads), mở Terminal / PowerShell và chạy:
 
 ```powershell
-git clone https://github.com/qbao0111/xmas-tree.git
+git clone https://github.com/IamLongLou/Happynewyear2027.git
 ```
 
-Lệnh này tạo thư mục `xmas-tree` chứa toàn bộ dự án.
+Lệnh này tạo thư mục `Happynewyear2027` chứa toàn bộ dự án.
 
 ## 3️⃣ Mở cây thông
 
@@ -76,7 +76,7 @@ Bấm nút **⚙** ở góc trên bên phải:
 
 | Mục | Cách dùng |
 |---|---|
-| **Tên người nhận** | Hiện thành một dòng riêng ngay dưới tiêu đề **MERRY CHRISTMAS** |
+| **Tên người nhận** | Hiện thành một dòng riêng ngay dưới tiêu đề **HAPPY NEW YEAR 2027** |
 | **Lời chúc** | Câu chữ chạy ở đoạn kết |
 | **Chữ ký** | Hiện dưới lời chúc |
 | **Màu lá** | Chọn màu là thấy cây đổi màu ngay; *Màu mặc định* để về màu xanh |

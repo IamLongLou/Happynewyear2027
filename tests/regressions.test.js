@@ -507,7 +507,7 @@ test("startup shows progress and defers optional media libraries", async () => {
   assert.doesNotMatch(html, /^\s*import\s+.*(?:@mediapipe|gifuct-js|GLTFLoader)/m);
 });
 
-test("public deployment publishes the static Xmas Tree project", async () => {
+test("public deployment publishes the static Happy New Year project", async () => {
   const workflow = await fs.readFile(
     new URL("../.github/workflows/pages.yml", import.meta.url),
     "utf8"
@@ -524,7 +524,7 @@ test("public deployment publishes the static Xmas Tree project", async () => {
   });
 });
 
-test("welcome text identifies Xmas Tree with Christmas greetings", async () => {
+test("welcome text identifies Happy New Year 2027 without Christmas greetings", async () => {
   const [html, config, server] = await Promise.all([
     fs.readFile(new URL("../index.html", import.meta.url), "utf8"),
     fs.readFile(new URL("../config.json", import.meta.url), "utf8"),
@@ -535,11 +535,11 @@ test("welcome text identifies Xmas Tree with Christmas greetings", async () => {
   assert.match(html, /font-family: "Montserrat", Arial, sans-serif/);
   assert.match(html, /color: #fff6b0/);
   assert.match(html, /rgba\(255, 252, 205, 0\.95\)/);
-  assert.match(html, /<title>Xmas Tree \| Merry Christmas<\/title>/);
-  assert.match(html, /class="title-copy" data-text="MERRY CHRISTMAS">MERRY CHRISTMAS<\/span>/);
-  assert.doesNotMatch(html, /New Year|HAPPY NEW YEAR/i);
-  assert.match(config, /"wish": "Wishing you a warm and joyful Christmas\."/);
-  assert.match(server, /wish: "Wishing you a warm and joyful Christmas\."/);
+  assert.match(html, /<title>Happy New Year 2027<\/title>/);
+  assert.match(html, /class="title-copy" data-text="HAPPY NEW YEAR 2027">HAPPY NEW YEAR 2027<\/span>/);
+  assert.doesNotMatch(html, /Christmas|MERRY CHRISTMAS/i);
+  assert.match(config, /"wish": "Wishing you a bright and joyful New Year 2027\."/);
+  assert.match(server, /wish: "Wishing you a bright and joyful New Year 2027\."/);
 });
 
 test("featured photo opens in a dismissible viewer", async () => {
@@ -549,7 +549,7 @@ test("featured photo opens in a dismissible viewer", async () => {
   assert.ok(photo.size > 0);
   assert.match(
     html,
-    /<h1>\s*<span class="title-copy" data-text="MERRY CHRISTMAS">MERRY CHRISTMAS<\/span>\s*<\/h1>/
+    /<h1>\s*<span class="title-copy" data-text="HAPPY NEW YEAR 2027">HAPPY NEW YEAR 2027<\/span>\s*<\/h1>/
   );
   assert.match(html, /id="featured-photo"[^>]*aria-haspopup="dialog"/);
   assert.match(html, /id="featured-photo-viewer" hidden role="dialog" aria-modal="true"/);
