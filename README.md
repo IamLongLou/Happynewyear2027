@@ -128,7 +128,7 @@ Vì vậy:
 
 Sau khi bật GitHub Pages với nguồn **GitHub Actions** và workflow triển khai chạy thành công, trang sẽ ở:
 
-https://iamlonglou.github.io/DevForge/
+https://iamlonglou.github.io/Happynewyear2027/
 
 Bản online là **chỉ xem**: GitHub Pages phục vụ mã, nhạc và `config.json`; ảnh được tải từ URL public của Supabase Storage. Nút Settings bị ẩn, nên không ai có thể upload từ trang public. Sau khi đổi nội dung hoặc ảnh trên máy local, đẩy `config.json` lên nhánh `main` để GitHub Pages cập nhật.
 

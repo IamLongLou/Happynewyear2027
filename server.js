@@ -32,7 +32,7 @@ const pendingUploads = new Map();
 
 const DEFAULT_CONFIG = {
   recipient: "You",
-  wish: "Wishing you a bright and joyful New Year.",
+  wish: "Wishing you a warm and joyful Christmas.",
   signature: "— With love",
   leafColor: "#20c268",
   music: "assets/music/song1_yihuik.mp3",
