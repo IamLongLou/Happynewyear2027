@@ -1,6 +1,6 @@
-# Happy New Year 2027
+# 🎄 Xmas Tree
 
-Cây thông Năm Mới 3D lấp lánh, điều khiển bằng **cử chỉ tay** qua webcam. Có nhạc nền, ảnh kỷ niệm treo quanh cây, pháo hoa và lời chúc chạy chữ ở cuối.
+Cây thông Noel 3D lấp lánh, điều khiển bằng **cử chỉ tay** qua webcam. Có nhạc nền, ảnh kỷ niệm treo quanh cây, pháo hoa và lời chúc chạy chữ ở cuối.
 
 Chạy local để đổi **ảnh, nhạc, tên người nhận, lời chúc, chữ ký và màu lá** ngay trên trang. Bản GitHub Pages là chỉ xem; ảnh có thể lưu ngoài repository bằng Supabase Storage.
 
@@ -20,7 +20,7 @@ Chọn **một** trong hai cách.
 
 ### Cách A: tải file ZIP (dễ nhất)
 
-1. Mở https://github.com/IamLongLou/Happynewyear2027
+1. Mở https://github.com/qbao0111/xmas-tree
 2. Bấm nút xanh **`<> Code`** → **Download ZIP**.
 3. Giải nén file vừa tải: chuột phải → *Extract All…* (Windows) hoặc nhấp đúp (Mac).
 
@@ -29,10 +29,10 @@ Chọn **một** trong hai cách.
 Nếu máy có [git](https://git-scm.com/downloads), mở Terminal / PowerShell và chạy:
 
 ```powershell
-git clone https://github.com/IamLongLou/Happynewyear2027.git
+git clone https://github.com/qbao0111/xmas-tree.git
 ```
 
-Lệnh này tạo thư mục `Happynewyear2027` chứa toàn bộ dự án.
+Lệnh này tạo thư mục `xmas-tree` chứa toàn bộ dự án.
 
 ## 3️⃣ Mở cây thông
 
@@ -76,7 +76,7 @@ Bấm nút **⚙** ở góc trên bên phải:
 
 | Mục | Cách dùng |
 |---|---|
-| **Tên người nhận** | Hiện thành một dòng riêng ngay dưới tiêu đề **HAPPY NEW YEAR** |
+| **Tên người nhận** | Hiện thành một dòng riêng ngay dưới tiêu đề **MERRY CHRISTMAS** |
 | **Lời chúc** | Câu chữ chạy ở đoạn kết |
 | **Chữ ký** | Hiện dưới lời chúc |
 | **Màu lá** | Chọn màu là thấy cây đổi màu ngay; *Màu mặc định* để về màu xanh |
@@ -128,9 +128,9 @@ Vì vậy:
 
 Sau khi bật GitHub Pages với nguồn **GitHub Actions** và workflow triển khai chạy thành công, trang sẽ ở:
 
-https://iamlonglou.github.io/Happynewyear2027/
+https://iamlonglou.github.io/DevForge/
 
-Bản online là **chỉ xem**: GitHub Pages phục vụ mã, nhạc, ảnh/video và `config.json` từ repository. Nút Settings bị ẩn, nên không ai có thể upload từ trang public. Sau khi đổi nội dung hoặc ảnh trên máy local, đẩy các thay đổi lên nhánh `main` để GitHub Pages cập nhật.
+Bản online là **chỉ xem**: GitHub Pages phục vụ mã, nhạc và `config.json`; ảnh được tải từ URL public của Supabase Storage. Nút Settings bị ẩn, nên không ai có thể upload từ trang public. Sau khi đổi nội dung hoặc ảnh trên máy local, đẩy `config.json` lên nhánh `main` để GitHub Pages cập nhật.
 
 Supabase Free hiện là `$0/tháng`, gồm `1 GB` file storage, `5 GB` egress và tối đa `50 MB` mỗi file; project có thể tạm pause nếu hoạt động thấp trong 7 ngày. Để không phát sinh phí, giữ project ở Free và không bật nâng cấp/add-on trả phí. Hạn mức có thể thay đổi; xem [bảng giá](https://supabase.com/pricing), [giới hạn upload](https://supabase.com/docs/guides/storage/uploads/file-limits) và [quy tắc pause](https://supabase.com/docs/guides/platform/free-project-pausing). Ảnh trong bucket public ai cũng có thể xem, nhưng quyền upload chỉ được giữ ở server local.
 
