@@ -542,6 +542,35 @@ test("welcome text identifies Happy New Year 2027 without Christmas greetings", 
   assert.match(server, /wish: "Wishing you a bright and joyful New Year 2027\."/);
 });
 
+test("fireworks launch behind the tree and use varied burst patterns", async () => {
+  const html = await fs.readFile(new URL("../index.html", import.meta.url), "utf8");
+
+  assert.match(html, /const FIREWORK_PATTERNS = \["peony", "ring", "double-ring", "willow", "starburst"\]/);
+  assert.match(html, /stage: "launch"/);
+  assert.match(html, /stage: "burst"/);
+  assert.match(html, /new THREE\.Line\(/);
+  assert.match(html, /fireworkTexture = new THREE\.CanvasTexture\(canvasGlow\)/);
+  assert.match(html, /createRadialGradient\(32, 32, 1, 32, 32, 32\)/);
+  assert.match(html, /scene\.add\(fireworksGroup\)/);
+});
+
+test("moon uses NASA color and LOLA elevation maps", async () => {
+  const [html, readme, colorMap, elevationMap] = await Promise.all([
+    fs.readFile(new URL("../index.html", import.meta.url), "utf8"),
+    fs.readFile(new URL("../README.md", import.meta.url), "utf8"),
+    fs.stat(new URL("../assets/moon-color-nasa.jpg", import.meta.url)),
+    fs.stat(new URL("../assets/moon-elevation-nasa.jpg", import.meta.url)),
+  ]);
+
+  assert.ok(colorMap.size > 0);
+  assert.ok(elevationMap.size > 0);
+  assert.match(html, /moon-color-nasa\.jpg/);
+  assert.match(html, /moon-elevation-nasa\.jpg/);
+  assert.match(html, /displacementMap:\s*elevation/);
+  assert.match(html, /bumpMap:\s*elevation/);
+  assert.match(readme, /NASA CGI Moon Kit/);
+});
+
 test("featured photo opens in a dismissible viewer", async () => {
   const html = await fs.readFile(new URL("../index.html", import.meta.url), "utf8");
   const photo = await fs.stat(new URL("../assets/kin-cha-na-group.jpeg", import.meta.url));

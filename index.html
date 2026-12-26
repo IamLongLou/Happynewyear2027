@@ -948,6 +948,7 @@
 
       let handLandmarker, handLandmarkerClass, video, webcamCanvas, webcamCtx;
       let circleTexture;
+      let fireworkTexture;
       let audioEl;
       let nickPoints = null;
       let nickPointsPromise = null;
@@ -1454,9 +1455,9 @@
         setLoadingProgress(25, "Preparing lights and textures");
         setupEnvironment();
         setupLights();
-        createMoon();
         createTextures();
         createIceTextures();
+        await createMoon();
 
         await waitForNextFrame();
         setLoadingProgress(35, "Growing the tree");
@@ -1631,6 +1632,19 @@
         ctx2.arc(16, 16, 14, 0, Math.PI * 2);
         ctx2.fill();
         circleTexture = new THREE.CanvasTexture(canvasCircle);
+
+        const canvasGlow = document.createElement("canvas");
+        canvasGlow.width = 64;
+        canvasGlow.height = 64;
+        const glowContext = canvasGlow.getContext("2d");
+        const glow = glowContext.createRadialGradient(32, 32, 1, 32, 32, 32);
+        glow.addColorStop(0, "rgba(255, 255, 255, 1)");
+        glow.addColorStop(0.16, "rgba(255, 255, 255, 0.9)");
+        glow.addColorStop(0.48, "rgba(255, 255, 255, 0.35)");
+        glow.addColorStop(1, "rgba(255, 255, 255, 0)");
+        glowContext.fillStyle = glow;
+        glowContext.fillRect(0, 0, 64, 64);
+        fireworkTexture = new THREE.CanvasTexture(canvasGlow);
       }
 
       function createIceTextures() {
@@ -1701,106 +1715,21 @@
         scene.add(stars);
       }
 
-      function createMoonTextures() {
-        const width = 1024;
-        const height = 512;
-        const albedoCanvas = document.createElement("canvas");
-        const bumpCanvas = document.createElement("canvas");
-        albedoCanvas.width = bumpCanvas.width = width;
-        albedoCanvas.height = bumpCanvas.height = height;
-        const albedoContext = albedoCanvas.getContext("2d");
-        const bumpContext = bumpCanvas.getContext("2d");
-        const image = albedoContext.createImageData(width, height);
-        let seed = 74631;
-        const random = () => {
-          seed = (seed * 1664525 + 1013904223) >>> 0;
-          return seed / 4294967296;
-        };
+      async function createMoonTextures() {
+        const loader = new THREE.TextureLoader();
+        const [albedo, elevation] = await Promise.all([
+          loader.loadAsync("./assets/moon-color-nasa.jpg"),
+          loader.loadAsync("./assets/moon-elevation-nasa.jpg"),
+        ]);
+        const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
 
-        for (let y = 0; y < height; y++) {
-          for (let x = 0; x < width; x++) {
-            const i = (y * width + x) * 4;
-            const terrain =
-              Math.sin(x * 0.019 + Math.sin(y * 0.027) * 2.1) * 5 +
-              Math.sin(y * 0.043 + Math.cos(x * 0.011) * 1.4) * 4;
-            const gray = 133 + terrain + (random() - 0.5) * 23;
-            image.data[i] = gray * 1.015;
-            image.data[i + 1] = gray;
-            image.data[i + 2] = gray * 0.97;
-            image.data[i + 3] = 255;
-          }
-        }
-        albedoContext.putImageData(image, 0, 0);
-        bumpContext.fillStyle = "#808080";
-        bumpContext.fillRect(0, 0, width, height);
-
-        for (let i = 0; i < 17; i++) {
-          const x = random() * width;
-          const y = random() * height;
-          const radius = 30 + random() * 90;
-          albedoContext.save();
-          albedoContext.translate(x, y);
-          albedoContext.rotate(random() * Math.PI);
-          albedoContext.fillStyle = `rgba(48, 52, 55, ${0.08 + random() * 0.08})`;
-          albedoContext.beginPath();
-          for (let point = 0; point < 14; point++) {
-            const angle = (point / 14) * Math.PI * 2;
-            const edge = radius * (0.72 + random() * 0.42);
-            const px = Math.cos(angle) * edge;
-            const py = Math.sin(angle) * edge * (0.42 + random() * 0.3);
-            if (point === 0) albedoContext.moveTo(px, py);
-            else albedoContext.lineTo(px, py);
-          }
-          albedoContext.closePath();
-          albedoContext.fill();
-          albedoContext.restore();
-        }
-
-        for (let i = 0; i < 950; i++) {
-          const x = random() * width;
-          const y = random() * height;
-          const radius = 0.8 + Math.pow(random(), 3.1) * 14;
-          const shade = albedoContext.createRadialGradient(
-            x - radius * 0.24,
-            y - radius * 0.28,
-            radius * 0.04,
-            x,
-            y,
-            radius
-          );
-          shade.addColorStop(0, "rgba(42, 44, 46, 0.24)");
-          shade.addColorStop(0.66, "rgba(68, 70, 71, 0.14)");
-          shade.addColorStop(0.84, "rgba(224, 222, 214, 0.18)");
-          shade.addColorStop(1, "rgba(92, 94, 94, 0)");
-          albedoContext.fillStyle = shade;
-          albedoContext.beginPath();
-          albedoContext.arc(x, y, radius, 0, Math.PI * 2);
-          albedoContext.fill();
-
-          const relief = bumpContext.createRadialGradient(
-            x - radius * 0.2,
-            y - radius * 0.24,
-            radius * 0.04,
-            x,
-            y,
-            radius
-          );
-          relief.addColorStop(0, "#767676");
-          relief.addColorStop(0.68, "#7c7c7c");
-          relief.addColorStop(0.84, "#969696");
-          relief.addColorStop(1, "#808080");
-          bumpContext.fillStyle = relief;
-          bumpContext.beginPath();
-          bumpContext.arc(x, y, radius, 0, Math.PI * 2);
-          bumpContext.fill();
-        }
-
-        const albedo = new THREE.CanvasTexture(albedoCanvas);
         albedo.colorSpace = THREE.SRGBColorSpace;
-        albedo.anisotropy = renderer.capabilities.getMaxAnisotropy();
-        const bump = new THREE.CanvasTexture(bumpCanvas);
-        bump.anisotropy = renderer.capabilities.getMaxAnisotropy();
-        return { albedo, bump };
+        albedo.wrapS = THREE.RepeatWrapping;
+        albedo.anisotropy = anisotropy;
+        elevation.wrapS = THREE.RepeatWrapping;
+        elevation.anisotropy = anisotropy;
+
+        return { albedo, elevation };
       }
 
       function layoutMoon() {
@@ -1811,8 +1740,8 @@
           2 * distance * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
         const viewWidth = viewHeight * camera.aspect;
         const radius = isMobile
-          ? Math.min(viewHeight * 0.27, viewWidth * 0.42)
-          : viewHeight * 0.3;
+          ? Math.min(viewHeight * 0.17, viewWidth * 0.29)
+          : viewHeight * 0.17;
         const centerY = (camera.position.y * moonZ) / camera.position.z;
 
         moonGroup.position.set(
@@ -1823,60 +1752,35 @@
         moonGroup.scale.setScalar(radius);
       }
 
-      function createMoon() {
-        const { albedo, bump } = createMoonTextures();
+      async function createMoon() {
+        const { albedo, elevation } = await createMoonTextures();
         moonGroup = new THREE.Group();
         moonGroup.name = "Lunar backdrop";
 
+        const segments = isMobile ? 96 : 144;
         const surface = new THREE.Mesh(
-          new THREE.SphereGeometry(1, 96, 96),
+          new THREE.SphereGeometry(1, segments, Math.floor(segments * 0.75)),
           new THREE.MeshStandardMaterial({
             map: albedo,
-            bumpMap: bump,
-            bumpScale: 0.55,
-            color: 0xe9e7e0,
-            roughness: 0.97,
+            bumpMap: elevation,
+            bumpScale: 0.022,
+            displacementMap: elevation,
+            displacementScale: 0.016,
+            displacementBias: -0.008,
+            color: 0x858585,
+            roughness: 0.98,
             metalness: 0,
-            emissive: 0x10131a,
-            emissiveIntensity: 0.18,
+            emissive: 0x090b0f,
+            emissiveIntensity: 0.025,
           })
         );
+        surface.rotation.y = -Math.PI / 2;
+        surface.rotation.x = 0.02;
         moonGroup.add(surface);
-
-        const atmosphere = new THREE.Mesh(
-          new THREE.SphereGeometry(1.025, 64, 64),
-          new THREE.ShaderMaterial({
-            uniforms: { glowColor: { value: new THREE.Color(0x9bbbe8) } },
-            vertexShader: `
-              varying vec3 vNormal;
-              varying vec3 vViewPosition;
-              void main() {
-                vNormal = normalize(normalMatrix * normal);
-                vec4 viewPosition = modelViewMatrix * vec4(position, 1.0);
-                vViewPosition = -viewPosition.xyz;
-                gl_Position = projectionMatrix * viewPosition;
-              }
-            `,
-            fragmentShader: `
-              uniform vec3 glowColor;
-              varying vec3 vNormal;
-              varying vec3 vViewPosition;
-              void main() {
-                float rim = pow(1.0 - max(dot(normalize(vNormal), normalize(vViewPosition)), 0.0), 2.6);
-                gl_FragColor = vec4(glowColor, rim * 0.08);
-              }
-            `,
-            transparent: true,
-            blending: THREE.AdditiveBlending,
-            depthWrite: false,
-            side: THREE.FrontSide,
-          })
-        );
-        moonGroup.add(atmosphere);
         scene.add(moonGroup);
 
-        const moonLight = new THREE.DirectionalLight(0xffe8cf, 0.85);
-        moonLight.position.set(-42, 28, 12);
+        const moonLight = new THREE.DirectionalLight(0xf1eee6, 0.85);
+        moonLight.position.set(-42, 28, 34);
         scene.add(moonLight);
         layoutMoon();
       }
@@ -1884,67 +1788,247 @@
       // ==========================================
       // Fireworks
       // ==========================================
+      const FIREWORK_PALETTES = [
+        [0xffd166, 0xfff2bd, 0xff7048],
+        [0xff5277, 0xffcf67, 0xffffff],
+        [0x5de8ff, 0x9b83ff, 0xf6fbff],
+        [0x8cf27a, 0xffe66d, 0xffffff],
+        [0xff75d2, 0x8a9bff, 0xfff4ff],
+      ];
+      const FIREWORK_PATTERNS = ["peony", "ring", "double-ring", "willow", "starburst"];
+      const FIREWORK_TRAIL_LENGTH = 9;
+
       function spawnFirework() {
-        const fwGeo = new THREE.BufferGeometry();
-        const count = Math.floor(
-          (isMobile ? 55 : 105) + Math.random() * (isMobile ? 30 : 55)
+        const side = Math.random() < 0.5 ? -1 : 1;
+        const start = new THREE.Vector3(
+          side * (19 + Math.random() * 8),
+          -11 - Math.random() * 4,
+          -29 - Math.random() * 5
         );
-        const positions = [];
-        const velocities = [];
-
-        const angle = Math.random() * Math.PI * 2;
-        const radius = 15 + Math.random() * 6;
-        const origin = new THREE.Vector3(
-          Math.cos(angle) * radius,
-          20 + Math.sin(angle) * 5,
-          -22 - Math.random() * 6
+        const target = new THREE.Vector3(
+          side * (11 + Math.random() * 17),
+          11 + Math.random() * 17,
+          -28 - Math.random() * 5
         );
-
-        const colors = [
-          0xffd700, 0xff4500, 0x00ffff, 0xffffff, 0xc0c0c0, 0xffcccc, 0xaaffff,
+        const palette = FIREWORK_PALETTES[
+          Math.floor(Math.random() * FIREWORK_PALETTES.length)
         ];
-        const burstColor = new THREE.Color(
-          colors[Math.floor(Math.random() * colors.length)]
+        const pattern = FIREWORK_PATTERNS[
+          Math.floor(Math.random() * FIREWORK_PATTERNS.length)
+        ];
+        const rocketFlight = new THREE.Group();
+        rocketFlight.name = "Firework rocket flight";
+
+        const rocketGeometry = new THREE.BufferGeometry();
+        rocketGeometry.setAttribute(
+          "position",
+          new THREE.Float32BufferAttribute([start.x, start.y, start.z], 3)
         );
-        const burstSize = 1.0 + Math.random() * 0.7;
+        const rocket = new THREE.Points(
+          rocketGeometry,
+          new THREE.PointsMaterial({
+            color: palette[0],
+            size: isMobile ? 3 : 4.2,
+            transparent: true,
+            map: fireworkTexture,
+            sizeAttenuation: true,
+            blending: THREE.AdditiveBlending,
+            depthTest: true,
+            depthWrite: false,
+            toneMapped: false,
+          })
+        );
+        rocket.frustumCulled = false;
+
+        const trailPositions = new Float32Array(FIREWORK_TRAIL_LENGTH * 3);
+        for (let point = 0; point < FIREWORK_TRAIL_LENGTH; point++) {
+          trailPositions.set([start.x, start.y, start.z], point * 3);
+        }
+        const trailGeometry = new THREE.BufferGeometry();
+        trailGeometry.setAttribute(
+          "position",
+          new THREE.BufferAttribute(trailPositions, 3)
+        );
+        trailGeometry.setDrawRange(0, 1);
+        const trail = new THREE.Line(
+          trailGeometry,
+          new THREE.LineBasicMaterial({
+            color: palette[0],
+            transparent: true,
+            opacity: 0.78,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+            toneMapped: false,
+          })
+        );
+        rocketFlight.add(trail, rocket);
+        rocketFlight.userData = {
+          stage: "launch",
+          age: 0,
+          duration: 0.68 + Math.random() * 0.24,
+          start,
+          target,
+          palette,
+          pattern,
+          rocket,
+          trail,
+          trailLength: 1,
+        };
+        fireworksGroup.add(rocketFlight);
+        fireworks.push(rocketFlight);
+      }
+
+      function createFireworkBurst(origin, palette, pattern) {
+        const count = Math.floor(
+          isMobile ? 160 + Math.random() * 60 : 320 + Math.random() * 120
+        );
+        const positions = new Float32Array(count * 3);
+        const colors = new Float32Array(count * 3);
+        const velocities = new Float32Array(count * 3);
+        const streakPositions = new Float32Array(count * 6);
+        const streakColors = new Float32Array(count * 6);
+        const particleColor = new THREE.Color();
 
         for (let i = 0; i < count; i++) {
-          positions.push(origin.x, origin.y, origin.z);
-          const theta = Math.random() * Math.PI * 2;
-          const phi = Math.acos(2 * Math.random() - 1);
-          const speed = 2.4 + Math.random() * 2.4;
-          velocities.push(
-            speed * Math.sin(phi) * Math.cos(theta),
-            speed * Math.sin(phi) * Math.sin(theta),
-            speed * Math.cos(phi)
-          );
+          const offset = i * 3;
+          const angle = Math.random() * Math.PI * 2;
+          const direction = new THREE.Vector3();
+          let speed;
+
+          if (pattern === "ring" || pattern === "double-ring") {
+            direction.set(Math.cos(angle), Math.sin(angle), (Math.random() - 0.5) * 0.3).normalize();
+            speed = pattern === "double-ring" && i % 2 === 0
+              ? 6.5 + Math.random() * 2
+              : 11 + Math.random() * 4;
+          } else if (pattern === "starburst") {
+            const spoke = Math.floor(Math.random() * 8);
+            const starAngle = (spoke / 8) * Math.PI * 2 + (Math.random() - 0.5) * 0.14;
+            direction.set(Math.cos(starAngle), Math.sin(starAngle), (Math.random() - 0.5) * 0.42).normalize();
+            speed = 9 + Math.random() * 5;
+          } else {
+            const phi = Math.acos(2 * Math.random() - 1);
+            direction.set(
+              Math.sin(phi) * Math.cos(angle),
+              Math.sin(phi) * Math.sin(angle),
+              Math.cos(phi)
+            );
+            speed = pattern === "willow"
+              ? 6 + Math.random() * 4
+              : 9 + Math.random() * 5.5;
+          }
+
+          positions[offset] = origin.x;
+          positions[offset + 1] = origin.y;
+          positions[offset + 2] = origin.z;
+          velocities[offset] = direction.x * speed;
+          velocities[offset + 1] = direction.y * speed;
+          velocities[offset + 2] = direction.z * speed;
+
+          const colorRoll = Math.random();
+          const colorHex =
+            colorRoll < 0.68 ? palette[0] : colorRoll < 0.94 ? palette[1] : palette[2];
+          particleColor.setHex(colorHex);
+          particleColor.toArray(colors, offset);
+          particleColor.toArray(streakColors, i * 6);
+          particleColor.toArray(streakColors, i * 6 + 3);
         }
 
-        fwGeo.setAttribute(
+        const geometry = new THREE.BufferGeometry();
+        geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+        geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+        const streakGeometry = new THREE.BufferGeometry();
+        streakGeometry.setAttribute(
           "position",
-          new THREE.Float32BufferAttribute(positions, 3)
+          new THREE.BufferAttribute(streakPositions, 3)
         );
-        const fwMat = new THREE.PointsMaterial({
-          color: burstColor,
-          size: burstSize,
-          transparent: true,
-          opacity: 1.0,
-          map: circleTexture,
-          sizeAttenuation: true,
-          blending: THREE.AdditiveBlending,
-          depthTest: true,
-          depthWrite: false,
-        });
-        const fwSystem = new THREE.Points(fwGeo, fwMat);
-        fwSystem.frustumCulled = false;
-        fwSystem.userData = {
-          velocities: velocities,
+        streakGeometry.setAttribute(
+          "color",
+          new THREE.BufferAttribute(streakColors, 3)
+        );
+        const streaks = new THREE.LineSegments(
+          streakGeometry,
+          new THREE.LineBasicMaterial({
+            color: 0xffffff,
+            transparent: true,
+            opacity: 0.55,
+            vertexColors: true,
+            blending: THREE.AdditiveBlending,
+            depthTest: true,
+            depthWrite: false,
+            toneMapped: false,
+          })
+        );
+        streaks.frustumCulled = false;
+        const particles = new THREE.Points(
+          geometry,
+          new THREE.PointsMaterial({
+            color: 0xffffff,
+            size: isMobile ? 1.5 : 2,
+            transparent: true,
+            opacity: 1,
+            vertexColors: true,
+            map: fireworkTexture,
+            sizeAttenuation: true,
+            blending: THREE.AdditiveBlending,
+            depthTest: true,
+            depthWrite: false,
+            toneMapped: false,
+          })
+        );
+        particles.frustumCulled = false;
+
+        const flashGeometry = new THREE.BufferGeometry();
+        flashGeometry.setAttribute(
+          "position",
+          new THREE.Float32BufferAttribute([origin.x, origin.y, origin.z], 3)
+        );
+        const flash = new THREE.Points(
+          flashGeometry,
+          new THREE.PointsMaterial({
+            color: palette[2],
+            size: isMobile ? 5 : 7,
+            transparent: true,
+            opacity: 0.9,
+            map: fireworkTexture,
+            sizeAttenuation: true,
+            blending: THREE.AdditiveBlending,
+            depthTest: true,
+            depthWrite: false,
+            toneMapped: false,
+          })
+        );
+        flash.frustumCulled = false;
+
+        const burst = new THREE.Group();
+        burst.name = `Firework ${pattern} burst`;
+        burst.add(streaks, particles, flash);
+        burst.userData = {
+          stage: "burst",
           age: 0,
-          life: 2.4 + Math.random() * 0.8,
-          drag: 0.96,
+          life: pattern === "willow" ? 3.2 : 2.4 + Math.random() * 0.6,
+          particles,
+          streaks,
+          streakDuration: pattern === "willow" ? 0.14 : 0.085,
+          flash,
+          velocities,
+          drag: pattern === "willow" ? 0.993 : 0.988,
+          gravity: pattern === "willow" ? 6.4 : 3.4,
+          pattern,
         };
-        fireworksGroup.add(fwSystem);
-        fireworks.push(fwSystem);
+        return burst;
+      }
+
+      function disposeFirework(effect) {
+        fireworksGroup.remove(effect);
+        effect.traverse((child) => {
+          child.geometry?.dispose();
+          if (child.material) {
+            const materials = Array.isArray(child.material)
+              ? child.material
+              : [child.material];
+            materials.forEach((material) => material.dispose());
+          }
+        });
       }
 
       function updateFireworks(dt) {
@@ -1952,40 +2036,91 @@
         if (fireworksSpawnTimer <= 0) {
           spawnFirework();
           fireworksSpawnTimer = STATE.isEndingLocked
-            ? 0.25 + Math.random() * 0.2
-            : 0.3 + Math.random() * 0.25;
+            ? (isMobile ? 0.4 : 0.26) + Math.random() * 0.2
+            : (isMobile ? 0.58 : 0.38) + Math.random() * 0.24;
         }
 
         for (let i = fireworks.length - 1; i >= 0; i--) {
-          const fw = fireworks[i];
-          fw.userData.age += dt;
+          const effect = fireworks[i];
+          const data = effect.userData;
+          data.age += dt;
 
-          if (fw.userData.age > fw.userData.life) {
-            fireworksGroup.remove(fw);
-            fw.geometry.dispose();
+          if (data.stage === "launch") {
+            const progress = Math.min(data.age / data.duration, 1);
+            const easedProgress = 1 - Math.pow(1 - progress, 1.8);
+            const position = new THREE.Vector3().lerpVectors(
+              data.start,
+              data.target,
+              easedProgress
+            );
+            position.y += Math.sin(progress * Math.PI) * 1.2;
+
+            const rocketPosition = data.rocket.geometry.attributes.position;
+            rocketPosition.setXYZ(0, position.x, position.y, position.z);
+            rocketPosition.needsUpdate = true;
+
+            const trailAttribute = data.trail.geometry.attributes.position;
+            const trailPositions = trailAttribute.array;
+            for (let point = 0; point < FIREWORK_TRAIL_LENGTH - 1; point++) {
+              const current = point * 3;
+              const next = current + 3;
+              trailPositions[current] = trailPositions[next];
+              trailPositions[current + 1] = trailPositions[next + 1];
+              trailPositions[current + 2] = trailPositions[next + 2];
+            }
+            trailPositions[trailPositions.length - 3] = position.x;
+            trailPositions[trailPositions.length - 2] = position.y;
+            trailPositions[trailPositions.length - 1] = position.z;
+            data.trailLength = Math.min(FIREWORK_TRAIL_LENGTH, data.trailLength + 1);
+            data.trail.geometry.setDrawRange(0, data.trailLength);
+            trailAttribute.needsUpdate = true;
+
+            if (progress >= 1) {
+              const burst = createFireworkBurst(data.target, data.palette, data.pattern);
+              disposeFirework(effect);
+              fireworks[i] = burst;
+              fireworksGroup.add(burst);
+            }
+            continue;
+          }
+
+          if (data.age >= data.life) {
+            disposeFirework(effect);
             fireworks.splice(i, 1);
             continue;
           }
 
-          const positions = fw.geometry.attributes.position.array;
-          const velocities = fw.userData.velocities;
-          const drag = Math.pow(fw.userData.drag, dt * 60);
+          const positions = data.particles.geometry.attributes.position.array;
+          const streakPositions = data.streaks.geometry.attributes.position.array;
+          const drag = Math.pow(data.drag, dt * 60);
+          for (let particle = 0; particle < data.velocities.length; particle += 3) {
+            data.velocities[particle] *= drag;
+            data.velocities[particle + 1] =
+              data.velocities[particle + 1] * drag - data.gravity * dt;
+            data.velocities[particle + 2] *= drag;
+            positions[particle] += data.velocities[particle] * dt;
+            positions[particle + 1] += data.velocities[particle + 1] * dt;
+            positions[particle + 2] += data.velocities[particle + 2] * dt;
 
-          for (let k = 0; k < positions.length / 3; k++) {
-            velocities[k * 3] *= drag;
-            velocities[k * 3 + 1] *= drag;
-            velocities[k * 3 + 2] *= drag;
-
-            positions[k * 3] += velocities[k * 3] * dt;
-            positions[k * 3 + 1] += velocities[k * 3 + 1] * dt;
-            positions[k * 3 + 2] += velocities[k * 3 + 2] * dt;
-            velocities[k * 3 + 1] -= 1.8 * dt;
+            const streak = (particle / 3) * 6;
+            streakPositions[streak] = positions[particle];
+            streakPositions[streak + 1] = positions[particle + 1];
+            streakPositions[streak + 2] = positions[particle + 2];
+            streakPositions[streak + 3] =
+              positions[particle] - data.velocities[particle] * data.streakDuration;
+            streakPositions[streak + 4] =
+              positions[particle + 1] - data.velocities[particle + 1] * data.streakDuration;
+            streakPositions[streak + 5] =
+              positions[particle + 2] - data.velocities[particle + 2] * data.streakDuration;
           }
-          fw.geometry.attributes.position.needsUpdate = true;
-          fw.material.opacity = Math.max(
-            0,
-            1.0 - fw.userData.age / fw.userData.life
-          );
+          data.particles.geometry.attributes.position.needsUpdate = true;
+          data.streaks.geometry.attributes.position.needsUpdate = true;
+          const fade = Math.max(0, 1 - data.age / data.life);
+          data.particles.material.opacity = Math.pow(fade, 0.82);
+          data.streaks.material.opacity = 0.55 * Math.pow(fade, 0.75);
+          const flashProgress = Math.min(data.age / 0.22, 1);
+          data.flash.material.opacity = 0.9 * (1 - flashProgress);
+          data.flash.material.size = (isMobile ? 5 : 7) * (1 - flashProgress);
         }
       }
 

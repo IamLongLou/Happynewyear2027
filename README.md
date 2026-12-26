@@ -2,6 +2,8 @@
 
 Cây thông Năm Mới 2027 3D lấp lánh, điều khiển bằng **cử chỉ tay** qua webcam. Có nhạc nền, ảnh kỷ niệm treo quanh cây, pháo hoa và lời chúc chạy chữ ở cuối.
 
+Mặt trăng dùng bản đồ màu NASA LROC 2025 và dữ liệu độ cao LOLA từ [NASA CGI Moon Kit](https://svs.gsfc.nasa.gov/4720/) (visualization by Ernie Wright).
+
 Chạy local để đổi **ảnh, nhạc, tên người nhận, lời chúc, chữ ký và màu lá** ngay trên trang. Bản GitHub Pages là chỉ xem; ảnh có thể lưu ngoài repository bằng Supabase Storage.
 
 > Webcam chỉ dùng để nhận diện tay **ngay trên máy bạn**; hình từ camera không được gửi đi đâu. Ảnh bạn chủ động chọn để upload sẽ được gửi tới Supabase khi đã bật lưu trữ cloud.
