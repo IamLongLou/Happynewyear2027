@@ -1,5 +1,5 @@
-// Server chạy trên máy của bạn để mở trang cây thông và cho nút ⚙ Settings
-// ghi ảnh / nhạc / lời chúc thẳng vào thư mục này.
+// Server local phục vụ Settings; ảnh có thể upload lên Supabase nếu .env đã cấu hình.
+// Nhạc và nội dung vẫn được lưu trong thư mục dự án.
 // Không cần cài thư viện nào: chỉ cần Node.js. Chạy: node server.js
 // Server chỉ nghe ở 127.0.0.1 nên máy khác trong mạng không truy cập được.
 
@@ -10,6 +10,12 @@ import { randomUUID } from "node:crypto";
 import { exec } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { withStagedFiles, writeJsonAtomically } from "./file-transactions.js";
+import {
+  deleteSupabaseObject,
+  getSupabaseConfig,
+  loadLocalEnvFile,
+  uploadSupabaseObject,
+} from "./supabase-storage.js";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const CONFIG_FILE = path.join(ROOT, "config.json");
@@ -18,14 +24,15 @@ const MUSIC_DIR = path.join(ROOT, "assets", "music");
 const HOST = "127.0.0.1";
 const START_PORT = Number(process.env.PORT) || 3000;
 const MAX_UPLOAD = 60 * 1024 * 1024; // 60 MB
+const MAX_SUPABASE_UPLOAD = 50 * 1024 * 1024;
 
-const PHOTO_EXT = [".jpg", ".jpeg", ".png", ".webp", ".gif"];
+const PHOTO_EXT = [".jpg", ".jpeg", ".png", ".webp", ".gif", ".mp4"];
 const MUSIC_EXT = [".mp3", ".m4a", ".ogg", ".wav", ".aac"];
 const pendingUploads = new Map();
 
 const DEFAULT_CONFIG = {
   recipient: "You",
-  wish: "Wishing you a warm and joyful Christmas.",
+  wish: "Wishing you a bright and joyful New Year.",
   signature: "— With love",
   leafColor: "#20c268",
   music: "assets/music/song1_yihuik.mp3",
@@ -42,6 +49,7 @@ const MIME = {
   ".jpeg": "image/jpeg",
   ".webp": "image/webp",
   ".gif": "image/gif",
+  ".mp4": "video/mp4",
   ".svg": "image/svg+xml",
   ".mp3": "audio/mpeg",
   ".m4a": "audio/mp4",
@@ -96,6 +104,24 @@ function isHexColor(v) {
   return typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v);
 }
 
+function isRemotePhoto(value) {
+  if (typeof value !== "string") return false;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && !url.username && !url.password;
+  } catch {
+    return false;
+  }
+}
+
+async function removePendingUpload(upload) {
+  if (upload.provider === "supabase") {
+    await deleteSupabaseObject(getSupabaseConfig(), upload.objectPath);
+  } else {
+    await fs.rm(path.join(upload.dir, upload.name), { force: true });
+  }
+}
+
 async function readConfig() {
   let contents;
   try {
@@ -121,14 +147,26 @@ async function readConfig() {
     if (typeof saved[k] === "string") cfg[k] = saved[k];
   if (isHexColor(saved.leafColor)) cfg.leafColor = saved.leafColor;
 
-  // Ảnh: giữ thứ tự đã lưu, bỏ ảnh đã bị xoá, thêm ảnh mới được chép tay vào thư mục
+  // Ảnh: giữ URL đã lưu và file local còn tồn tại.
   const onDisk = await listFiles(PHOTO_DIR, PHOTO_EXT);
-  const savedOrder = Array.isArray(saved.photos)
-    ? saved.photos.map((p) => path.basename(String(p)))
-    : [];
-  const kept = savedOrder.filter((n) => onDisk.includes(n));
-  const added = onDisk.filter((n) => !kept.includes(n));
-  cfg.photos = [...kept, ...added].map((n) => `assets/photos/${n}`);
+  const savedPhotos = Array.isArray(saved.photos) ? saved.photos.map(String) : [];
+  const kept = [];
+  const keptLocalNames = new Set();
+  for (const photo of savedPhotos) {
+    if (isRemotePhoto(photo)) {
+      kept.push(photo);
+      continue;
+    }
+    const name = path.basename(photo);
+    if (onDisk.includes(name) && !keptLocalNames.has(name)) {
+      kept.push(`assets/photos/${name}`);
+      keptLocalNames.add(name);
+    }
+  }
+  const added = getSupabaseConfig()
+    ? []
+    : onDisk.filter((name) => !keptLocalNames.has(name)).map((name) => `assets/photos/${name}`);
+  cfg.photos = [...kept, ...added];
 
   const songs = await listFiles(MUSIC_DIR, MUSIC_EXT);
   if (cfg.music && !songs.includes(path.basename(cfg.music))) cfg.music = songs[0] ? `assets/music/${songs[0]}` : "";
@@ -202,23 +240,38 @@ async function handleApi(req, res, url) {
       if (body.music === "") cfg.music = "";
       else if (typeof body.music === "string" && songs.includes(path.basename(body.music)))
         cfg.music = `assets/music/${path.basename(body.music)}`;
-      const onDisk = cfg.photos.map((p) => path.basename(p));
-      const requestedPhotos = Array.isArray(body.photos)
-        ? body.photos.map((p) => path.basename(String(p)))
-        : [];
+      const onDisk = await listFiles(PHOTO_DIR, PHOTO_EXT);
+      const requestedPhotos = Array.isArray(body.photos) ? body.photos.map(String) : [];
+      const requestedLocalNames = new Set(
+        requestedPhotos
+          .filter((photo) => !isRemotePhoto(photo))
+          .map((photo) => path.basename(photo))
+          .filter((name) => onDisk.includes(name))
+      );
       const removedPhotos = Array.isArray(body.removedPhotos)
         ? [...new Set(body.removedPhotos.map((p) => path.basename(String(p))))].filter(
-            (name) =>
-              onDisk.includes(name) &&
-              PHOTO_EXT.includes(path.extname(name).toLowerCase()) &&
-              !requestedPhotos.includes(name)
-          )
+          (name) =>
+            onDisk.includes(name) &&
+            PHOTO_EXT.includes(path.extname(name).toLowerCase()) &&
+            !requestedLocalNames.has(name)
+        )
         : [];
       if (Array.isArray(body.photos)) {
         const removed = new Set(removedPhotos);
-        const order = requestedPhotos.filter((n) => onDisk.includes(n) && !removed.has(n));
-        const rest = onDisk.filter((n) => !removed.has(n) && !order.includes(n));
-        cfg.photos = [...order, ...rest].map((n) => `assets/photos/${n}`);
+        const order = requestedPhotos.filter((photo) =>
+          isRemotePhoto(photo)
+            ? true
+            : onDisk.includes(path.basename(photo)) && !removed.has(path.basename(photo))
+        ).map((photo) =>
+          isRemotePhoto(photo) ? photo : `assets/photos/${path.basename(photo)}`
+        );
+        const orderedLocalNames = new Set(
+          order.filter((photo) => !isRemotePhoto(photo)).map((photo) => path.basename(photo))
+        );
+        const rest = onDisk
+          .filter((name) => !removed.has(name) && !orderedLocalNames.has(name))
+          .map((name) => `assets/photos/${name}`);
+        cfg.photos = [...new Set([...order, ...rest])];
       }
       await withStagedFiles(
         PHOTO_DIR,
@@ -228,19 +281,26 @@ async function handleApi(req, res, url) {
             MUSIC_DIR,
             [],
             () => writeConfig(cfg),
-            uploads.filter((upload) => upload.dir === MUSIC_DIR).map((upload) => upload.name)
+            uploads
+              .filter((upload) => upload.provider === "local" && upload.folder === "music")
+              .map((upload) => upload.name)
           ),
-        uploads.filter((upload) => upload.dir === PHOTO_DIR).map((upload) => upload.name)
+        uploads
+          .filter((upload) => upload.provider === "local" && upload.folder === "photos")
+          .map((upload) => upload.name)
       );
       for (const upload of uploads) pendingUploads.delete(upload.id);
       return send(res, 200, { ...cfg, songs, editable: true });
     } catch (error) {
       await Promise.all(
         uploads.map(async (upload) => {
-          pendingUploads.delete(upload.id);
-          await fs.rm(path.join(upload.dir, upload.name), { force: true }).catch((cleanupError) =>
-            console.error("Không dọn được file tải lên sau khi lưu lỗi:", cleanupError)
-          );
+          upload.committing = false;
+          try {
+            await removePendingUpload(upload);
+            pendingUploads.delete(upload.id);
+          } catch (cleanupError) {
+            console.error("Không dọn được file tải lên sau khi lưu lỗi:", cleanupError);
+          }
         })
       );
       throw error;
@@ -252,7 +312,7 @@ async function handleApi(req, res, url) {
     const upload = pendingUploads.get(uploadId);
     if (!upload) return send(res, 404, { error: "Upload không tồn tại" });
     if (upload.committing) return send(res, 409, { error: "Upload đang được lưu cấu hình" });
-    await fs.rm(path.join(upload.dir, upload.name), { force: true });
+    await removePendingUpload(upload);
     pendingUploads.delete(uploadId);
     return send(res, 200, { ok: true });
   }
@@ -268,10 +328,40 @@ async function handleApi(req, res, url) {
         return send(res, 400, { error: "Mã upload không hợp lệ" });
       if (pendingUploads.has(uploadId)) return send(res, 409, { error: "Mã upload đã được dùng" });
       const data = await readBody(req);
+      if (folder === "photos") {
+        const supabase = getSupabaseConfig();
+        if (supabase) {
+          if (data.length > MAX_SUPABASE_UPLOAD)
+            return send(res, 413, { error: "Ảnh Supabase Free tối đa 50 MB mỗi file" });
+          const objectPath = `photos/${randomUUID()}-${name}`;
+          const publicUrl = await uploadSupabaseObject(
+            supabase,
+            objectPath,
+            data,
+            MIME[path.extname(name).toLowerCase()] || "application/octet-stream"
+          );
+          pendingUploads.set(uploadId, {
+            provider: "supabase",
+            folder,
+            objectPath,
+            publicUrl,
+            committing: false,
+          });
+          console.log(`+ Đã tải ảnh lên Supabase: ${name}`);
+          return send(res, 200, { path: publicUrl, uploadId });
+        }
+      }
+
       await fs.mkdir(dir, { recursive: true });
       const finalName = await uniqueName(dir, name);
       await fs.writeFile(path.join(dir, finalName), data);
-      pendingUploads.set(uploadId, { dir, name: finalName, committing: false });
+      pendingUploads.set(uploadId, {
+        provider: "local",
+        folder,
+        dir,
+        name: finalName,
+        committing: false,
+      });
       console.log(`+ Đã thêm assets/${folder}/${finalName}`);
       return send(res, 200, { path: `assets/${folder}/${finalName}`, uploadId });
     }
@@ -364,4 +454,5 @@ function listen(port) {
   });
 }
 
+await loadLocalEnvFile(path.join(ROOT, ".env"));
 listen(START_PORT);

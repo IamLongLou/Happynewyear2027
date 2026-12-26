@@ -3,13 +3,16 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Christmas</title>
+    <title>Happy New Year</title>
     <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Mountains+of+Christmas:wght@400;700&family=Noto+Serif+SC:wght@300;900&display=swap"
+      media="print"
+      onload="this.media='all'"
+      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Montserrat:wght@400;500;600;700;800&family=Noto+Serif+SC:wght@300;900&display=swap"
       rel="stylesheet"
     />
 
@@ -34,6 +37,82 @@
         display: block;
         cursor: grab;
         touch-action: none;
+      }
+
+      #featured-photo {
+        position: fixed;
+        top: 40%;
+        right: clamp(20px, 7vw, 120px);
+        z-index: 20;
+        width: clamp(66px, 8vw, 112px);
+        padding: 7px 7px 20px;
+        border: 0;
+        background: #fffdf6;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+        transform: translateY(-50%) rotate(3deg);
+        cursor: zoom-in;
+        transition: transform 180ms ease, box-shadow 180ms ease;
+      }
+
+      #featured-photo:hover {
+        transform: translateY(-50%) rotate(0) scale(1.06);
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
+      }
+
+      #featured-photo img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+
+      #featured-photo-viewer {
+        position: fixed;
+        inset: 0;
+        z-index: 1100;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        box-sizing: border-box;
+        background: rgba(0, 0, 0, 0.82);
+        cursor: zoom-out;
+      }
+
+      #featured-photo-viewer[hidden] {
+        display: none;
+      }
+
+      #featured-photo-viewer img,
+      #photo-viewer-canvas,
+      #featured-photo-viewer video {
+        display: block;
+        max-width: min(80vw, 560px);
+        max-height: 84vh;
+        padding: 14px 14px 38px;
+        box-sizing: border-box;
+        object-fit: contain;
+        background: #fffdf6;
+        box-shadow: 0 18px 60px rgba(0, 0, 0, 0.65);
+        cursor: default;
+      }
+
+      #featured-photo-viewer img[hidden],
+      #photo-viewer-canvas[hidden],
+      #featured-photo-viewer video[hidden] {
+        display: none;
+      }
+
+      #featured-photo-close {
+        position: absolute;
+        top: 20px;
+        right: 24px;
+        width: 44px;
+        height: 44px;
+        border: 1px solid rgba(255, 255, 255, 0.7);
+        border-radius: 50%;
+        color: #fff6b0;
+        background: rgba(0, 0, 0, 0.45);
+        font: 32px/1 system-ui, sans-serif;
+        cursor: pointer;
       }
 
       body::after {
@@ -162,46 +241,48 @@
       }
 
       .title-group {
+        position: relative;
         text-align: center;
-        margin-top: 10px;
+        margin-top: 18px;
         z-index: 20;
       }
 
       h1 {
-        color: #fceea7;
-        font-size: 64px;
-        margin: 0;
+        position: relative;
+        z-index: 1;
+        color: #fff6b0;
+        max-width: 90vw;
+        margin: 0 auto;
+        font-size: clamp(24px, 3.1vw, 48px);
         font-weight: 700;
-        letter-spacing: 2px;
-        text-shadow: 0 0 30px rgba(252, 238, 167, 0.4),
-          0 0 10px rgba(255, 200, 100, 0.6);
-        background: linear-gradient(to bottom, #fff, #ffcc88);
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-        font-family: "Mountains of Christmas", cursive;
-        opacity: 0.95;
+        letter-spacing: 0.05em;
+        line-height: 1.05;
+        text-shadow: 0 0 30px rgba(255, 252, 205, 0.95),
+          0 0 12px rgba(255, 231, 125, 0.8);
+        -webkit-text-fill-color: #fff6b0;
+        font-family: "Montserrat", Arial, sans-serif;
+        text-transform: uppercase;
+        opacity: 1;
+      }
+
+      .title-copy {
+        position: relative;
+        display: inline-block;
+        max-width: 100%;
       }
 
       #recipient-name {
         max-width: 90vw;
         margin-top: 6px;
-        color: #ffe7a0;
-        font-family: "Mountains of Christmas", cursive;
+        color: #fff6b0;
+        font-family: "Montserrat", Arial, sans-serif;
+        letter-spacing: 0.02em;
         font-size: clamp(28px, 4vw, 38px);
         font-weight: 700;
         line-height: 1.1;
         overflow-wrap: anywhere;
-        text-shadow: 0 0 16px rgba(255, 220, 130, 0.8),
-          0 0 32px rgba(255, 200, 100, 0.45);
-      }
-
-      .subtitle {
-        color: rgba(238, 187, 102, 0.9);
-        font-size: 14px;
-        letter-spacing: 3px;
-        margin-top: 5px;
-        font-family: "Cinzel", serif;
-        text-shadow: 0 0 10px rgba(238, 187, 102, 0.4);
+        text-shadow: 0 0 20px rgba(255, 252, 205, 0.9),
+          0 0 36px rgba(255, 231, 125, 0.55);
       }
 
       .music-container {
@@ -244,6 +325,30 @@
 
       .hint-text p {
         margin: 0;
+      }
+
+      #webcam-wrapper {
+        width: 140px;
+        height: 105px;
+        border: 1px solid rgba(212, 175, 55, 0.3);
+        background: rgba(0, 0, 0, 0.5);
+        border-radius: 8px;
+        overflow: hidden;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        margin-bottom: 10px;
+        backdrop-filter: blur(4px);
+      }
+
+      #webcam-preview {
+        width: 100%;
+        height: 100%;
+        transform: scaleX(-1);
+      }
+
+      #webcam {
+        display: none;
       }
 
       .btn-group {
@@ -320,6 +425,29 @@
         font-weight: 100;
       }
 
+      .loader-progress {
+        width: min(260px, 70vw);
+        height: 4px;
+        margin-top: 18px;
+        overflow: hidden;
+        background: rgba(212, 175, 55, 0.18);
+      }
+
+      .loader-progress-fill {
+        width: 0%;
+        height: 100%;
+        background: #d4af37;
+        box-shadow: 0 0 12px rgba(212, 175, 55, 0.8);
+        transition: width 0.25s ease;
+      }
+
+      .loader-percent {
+        margin-top: 8px;
+        color: rgba(255, 255, 255, 0.8);
+        font: 12px system-ui, sans-serif;
+        letter-spacing: 1px;
+      }
+
       .spinner {
         width: 40px;
         height: 40px;
@@ -340,7 +468,14 @@
 
       @media (max-width: 768px) {
         h1 {
-          font-size: 42px;
+          font-size: clamp(20px, 7vw, 34px);
+          letter-spacing: 1px;
+        }
+
+        #featured-photo {
+          right: 12px;
+          width: clamp(62px, 17vw, 88px);
+          padding: 5px 5px 16px;
         }
 
         .controls-container {
@@ -450,7 +585,8 @@
         overflow: hidden;
         background: #222;
       }
-      .photo-grid .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+      .photo-grid .thumb img,
+      .photo-grid .thumb video { width: 100%; height: 100%; object-fit: cover; display: block; }
       .photo-grid .thumb button {
         position: absolute; top: 2px; right: 2px;
         width: 20px; height: 20px; border-radius: 50%;
@@ -488,6 +624,7 @@
         "imports": {
           "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
           "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
+          "@mediapipe/tasks-vision": "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3/+esm",
           "gifuct-js": "https://cdn.jsdelivr.net/npm/gifuct-js@2.1.2/+esm"
         }
       }
@@ -495,9 +632,21 @@
   </head>
 
   <body>
-    <div id="loader">
+    <div id="loader" role="status" aria-live="polite">
       <div class="spinner"></div>
-      <div class="loader-text">Loading Holiday Magic</div>
+      <div class="loader-text" id="loader-status">Loading Holiday Magic</div>
+      <div
+        class="loader-progress"
+        role="progressbar"
+        aria-label="Loading progress"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        aria-valuenow="0"
+        id="loader-progress"
+      >
+        <div class="loader-progress-fill" id="loader-progress-fill"></div>
+      </div>
+      <div class="loader-percent" id="loader-percent">0%</div>
     </div>
 
     <div id="center-text-container">
@@ -509,11 +658,28 @@
 
     <div id="canvas-container"></div>
 
+    <button id="featured-photo" type="button" aria-label="Mở ảnh kỷ niệm" aria-haspopup="dialog">
+      <img
+        src="./assets/kin-cha-na-group.jpeg"
+        alt="Ảnh kỷ niệm Kìn cha nà"
+        width="1536"
+        height="2048"
+        decoding="async"
+      />
+    </button>
+
+    <div id="featured-photo-viewer" hidden role="dialog" aria-modal="true" aria-label="Ảnh kỷ niệm">
+      <button id="featured-photo-close" type="button" aria-label="Đóng ảnh">×</button>
+      <img src="./assets/kin-cha-na-group.jpeg" alt="Ảnh kỷ niệm Kìn cha nà" />
+      <canvas id="photo-viewer-canvas" hidden role="img" aria-label="Ảnh trên cây thông"></canvas>
+    </div>
+
     <div id="ui-layer">
       <div class="title-group">
-        <h1>MERRY CHRISTMAS</h1>
+        <h1>
+          <span class="title-copy" data-text="HAPPY NEW YEAR">HAPPY NEW YEAR</span>
+        </h1>
         <div id="recipient-name"></div>
-        <div class="subtitle" id="subtitle">To You — Merry Christmas</div>
       </div>
 
       <div class="music-container">
@@ -525,8 +691,10 @@
         </button>
       </div>
 
-      <div class="hint-container">
-        <div class="hint-text"><p>Drag or swipe to rotate</p></div>
+      <div class="controls-container">
+        <div id="webcam-wrapper">
+          <canvas id="webcam-preview"></canvas>
+        </div>
       </div>
     </div>
 
@@ -562,7 +730,7 @@
           <div class="photo-grid" id="set-photo-grid"></div>
           <div class="settings-row">
             <button class="s-btn" type="button" id="set-photo-add">+ Thêm ảnh</button>
-            <input type="file" id="set-photo-input" accept="image/*" multiple aria-label="Thêm ảnh" />
+            <input type="file" id="set-photo-input" accept="image/*,video/mp4" multiple aria-label="Thêm ảnh hoặc video" />
           </div>
           <div class="settings-note" id="set-photo-note"></div>
         </div>
@@ -592,16 +760,103 @@
       </div>
     </div>
 
-    <audio id="bg-music" loop></audio>
+    <video id="webcam" autoplay playsinline></video>
+    <audio id="bg-music" loop autoplay preload="auto"></audio>
     <script type="module">
-      import * as THREE from "three";
-      import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
-      import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
-      import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
-      import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
-      import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-      import { parseGIF, decompressFrames } from "gifuct-js";
-      import { animateGifFrames, getGifBackgroundColor, loadTextureFromObjectURL } from "./image-utils.js";
+      import {
+        animateGifFrames,
+        assetUrl,
+        getGifBackgroundColor,
+        loadInBatches,
+        loadTextureFromObjectURL,
+      } from "./image-utils.js";
+
+      const MIN_LOADER_DISPLAY_MS = 2500;
+      const loaderStartedAt = performance.now();
+      let displayedLoadingProgress = 0;
+      let targetLoadingProgress = 0;
+      let loadingProgressFrame = 0;
+
+      function animateLoadingProgress() {
+        loadingProgressFrame = 0;
+        const remaining = targetLoadingProgress - displayedLoadingProgress;
+        if (Math.abs(remaining) < 0.1) displayedLoadingProgress = targetLoadingProgress;
+        else displayedLoadingProgress += remaining * 0.16;
+
+        const progress = Math.round(displayedLoadingProgress);
+        const progressBar = document.getElementById("loader-progress");
+        const progressFill = document.getElementById("loader-progress-fill");
+        const percent = document.getElementById("loader-percent");
+        if (progressBar) progressBar.setAttribute("aria-valuenow", progress);
+        if (progressFill) progressFill.style.width = `${progress}%`;
+        if (percent) percent.textContent = `${progress}%`;
+
+        if (Math.abs(targetLoadingProgress - displayedLoadingProgress) >= 0.1) {
+          loadingProgressFrame = requestAnimationFrame(animateLoadingProgress);
+        }
+      }
+
+      function setLoadingProgress(value, message) {
+        targetLoadingProgress = Math.max(0, Math.min(100, value));
+        const status = document.getElementById("loader-status");
+        if (status && message) status.textContent = message;
+        if (!loadingProgressFrame)
+          loadingProgressFrame = requestAnimationFrame(animateLoadingProgress);
+      }
+
+      function waitForLoadingProgress() {
+        return new Promise((resolve) => {
+          const check = () => {
+            if (
+              !loadingProgressFrame &&
+              Math.abs(targetLoadingProgress - displayedLoadingProgress) < 0.1
+            ) {
+              resolve();
+            } else {
+              requestAnimationFrame(check);
+            }
+          };
+          check();
+        });
+      }
+
+      async function waitForMinimumLoaderTime() {
+        const remaining = MIN_LOADER_DISPLAY_MS - (performance.now() - loaderStartedAt);
+        if (remaining > 0) await new Promise((resolve) => setTimeout(resolve, remaining));
+      }
+
+      const waitForNextFrame = () =>
+        new Promise((resolve) => requestAnimationFrame(resolve));
+
+      setLoadingProgress(2, "Loading 3D libraries");
+      let THREE, EffectComposer, RenderPass, UnrealBloomPass, RoomEnvironment;
+      let completedLibraries = 0;
+      try {
+        const libraryImports = [
+          import("three"),
+          import("three/addons/postprocessing/EffectComposer.js"),
+          import("three/addons/postprocessing/RenderPass.js"),
+          import("three/addons/postprocessing/UnrealBloomPass.js"),
+          import("three/addons/environments/RoomEnvironment.js"),
+        ].map((modulePromise) =>
+          modulePromise.then((module) => {
+            completedLibraries += 1;
+            setLoadingProgress(2 + completedLibraries * 2.4, "Loading 3D libraries");
+            return module;
+          })
+        );
+        const [threeModule, composerModule, renderModule, bloomModule, environmentModule] =
+          await Promise.all(libraryImports);
+        THREE = threeModule;
+        ({ EffectComposer } = composerModule);
+        ({ RenderPass } = renderModule);
+        ({ UnrealBloomPass } = bloomModule);
+        ({ RoomEnvironment } = environmentModule);
+      } catch (error) {
+        const status = document.getElementById("loader-status");
+        if (status) status.textContent = "Could not load graphics. Check your connection and refresh.";
+        throw error;
+      }
 
       // ==========================================
       //         1. Resource config
@@ -613,6 +868,7 @@
         model: "./assets/longcat2.glb",
         photos: [],
       };
+      const PHOTO_LOAD_BATCH_SIZE = 3;
 
       const NICK_JUDY_IMAGE = "./assets/nick.png";
 
@@ -650,12 +906,14 @@
         prevMode: "TREE",
         focusIndex: -1,
         focusTarget: null,
-        pointer: { dragging: false, id: null, x: 0, y: 0, autoRotateResumeAt: 0 },
+        hand: { detected: false, x: 0, y: 0 },
+        pointer: { dragging: false, id: null, x: 0, y: 0, startX: 0, startY: 0, autoRotateResumeAt: 0 },
         rotation: { x: 0, y: 0 },
         isFestiveLocked: false,
         isEndingLocked: false,
         cableCarLaunched: false,
 
+        oneFingerStart: 0,
         nickMorphTriggered: false,
       };
 
@@ -666,6 +924,7 @@
       let clock = new THREE.Clock();
 
       let particleSystem = [];
+      let photoLoadingGeneration = 0;
       let foliageSystem = null;
       let trunkSystem = null;
       let photoMeshGroup = new THREE.Group();
@@ -687,9 +946,14 @@
       // Cable cars
       let cableCars = [];
 
+      let handLandmarker, handLandmarkerClass, video, webcamCanvas, webcamCtx;
       let circleTexture;
       let audioEl;
       let nickPoints = null;
+      let nickPointsPromise = null;
+      let nickMorphLoading = false;
+      let nickMorphLoadFailed = false;
+      let defaultModelLoadStarted = false;
       const nickMorph = {
         active: false,
         progress: 0,
@@ -701,7 +965,7 @@
       // ==========================================
       const DEFAULT_SETTINGS = {
         recipient: "You",
-        wish: "Wishing you a warm and joyful Christmas.",
+        wish: "Wishing you a bright and joyful New Year.",
         signature: "— With love",
         leafColor: "#20c268",
         music: "",
@@ -712,7 +976,6 @@
       let availableSongs = [];
 
       const isHexColor = (v) => typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v);
-      const assetUrl = (p) => "./" + String(p).replace(/^\.?\//, "").split("/").map(encodeURIComponent).join("/");
       const fileName = (p) => String(p).split("/").pop();
 
       function applyConfig(cfg) {
@@ -744,10 +1007,6 @@
         } catch {}
       }
 
-      function subtitleText() {
-        return "Chúc mừng Giáng Sinh";
-      }
-
       function applyTextSettings() {
         const recipient = SETTINGS.recipient.trim();
         const recipientElement = document.getElementById("recipient-name");
@@ -755,8 +1014,6 @@
           recipientElement.textContent = recipient;
           recipientElement.hidden = !recipient;
         }
-        const sub = document.getElementById("subtitle");
-        if (sub) sub.textContent = subtitleText();
         domTypewriter.text = SETTINGS.wish;
         domTypewriter.signature = SETTINGS.signature;
         if (domTypewriter.active) {
@@ -772,14 +1029,27 @@
         if (foliageSystem) foliageSystem.material.uniforms.color.value.set(hex);
       }
 
+      function disposePhotoTexture(texture) {
+        if (!texture) return;
+        texture.userData ||= {};
+        if (texture.userData.disposed) return;
+        texture.userData.disposed = true;
+        if (typeof texture.image?.pause === "function") {
+          const source = texture.image.src;
+          texture.image.pause();
+          texture.image.removeAttribute("src");
+          texture.image.load();
+          if (source.startsWith("blob:")) URL.revokeObjectURL(source);
+        }
+        texture.dispose();
+      }
+
       function clearPhotos() {
+        photoLoadingGeneration += 1;
         for (const p of particleSystem) {
           if (p.type !== "PHOTO") continue;
           p.mesh.traverse((o) => {
-            if (o.material?.map) {
-              o.material.map.userData.disposed = true;
-              o.material.map.dispose();
-            }
+            if (o.material?.map) disposePhotoTexture(o.material.map);
             o.material?.dispose?.();
             o.geometry?.dispose?.();
           });
@@ -838,29 +1108,42 @@
           draft.photos.forEach((item, i) => {
             const cell = document.createElement("div");
             cell.className = "thumb" + (item.file ? " new" : "");
-            const img = document.createElement("img");
+            const isVideo = (item.file?.type || "").startsWith("video/") ||
+              /\.mp4$/i.test(item.path || item.file?.name || "");
+            const preview = document.createElement(isVideo ? "video" : "img");
+            let previewUrl;
             if (item.file) {
-              img.src = URL.createObjectURL(item.file);
-              thumbUrls.push(img.src);
-            } else img.src = assetUrl(item.path);
-            img.alt = item.name;
-            img.title = item.name;
-            img.loading = "lazy";
+              previewUrl = URL.createObjectURL(item.file);
+              thumbUrls.push(previewUrl);
+            } else previewUrl = assetUrl(item.path);
+            preview.src = previewUrl;
+            preview.title = item.name;
+            if (isVideo) {
+              preview.muted = true;
+              preview.loop = true;
+              preview.playsInline = true;
+              preview.preload = "metadata";
+              preview.setAttribute("aria-label", item.name);
+              preview.play().catch(() => {});
+            } else {
+              preview.alt = item.name;
+              preview.loading = "lazy";
+            }
             const del = document.createElement("button");
             del.type = "button";
             del.textContent = "×";
-            del.title = "Xoá ảnh này";
+            del.title = "Xoá tài nguyên này";
             del.onclick = () => {
               if (item.path) draft.removed.push(item.path);
               draft.photos.splice(i, 1);
               renderPhotos();
             };
-            cell.append(img, del);
+            cell.append(preview, del);
             grid.appendChild(cell);
           });
           const added = draft.photos.filter((p) => p.file).length;
           const n = draft.photos.length;
-          let note = n ? `${n} ảnh` : "Chưa có ảnh nào. Bấm + Thêm ảnh.";
+          let note = n ? `${n} ảnh/video` : "Chưa có ảnh hoặc video nào. Bấm + Thêm ảnh.";
           if (added || draft.removed.length)
             note += ` (chưa lưu: +${added} / −${draft.removed.length})`;
           $("set-photo-note").textContent = note;
@@ -948,7 +1231,9 @@
               leafColor: $("set-leaf").value,
               music,
               photos: order,
-              removedPhotos: draft.removed.map(fileName),
+              removedPhotos: draft.removed
+                .filter((photo) => !/^https:\/\//i.test(photo))
+                .map(fileName),
               uploadIds,
             }, true);
             uploadIds.length = 0;
@@ -997,7 +1282,7 @@
         $("set-photo-add").onclick = () => $("set-photo-input").click();
         $("set-photo-input").addEventListener("change", (e) => {
           for (const f of e.target.files || []) {
-            if (!f.type.startsWith("image/")) continue;
+            if (!f.type.startsWith("image/") && f.type !== "video/mp4") continue;
             draft.photos.push({ file: f, name: f.name });
           }
           e.target.value = "";
@@ -1151,7 +1436,9 @@
       `;
 
       async function init() {
+        setLoadingProgress(16, "Loading your settings");
         await loadConfig();
+        setLoadingProgress(20, "Creating the 3D scene");
         initThree();
 
         setBackground("GREEN");
@@ -1163,35 +1450,41 @@
         scene.add(fireworksGroup);
         mainGroup.add(iceParticlesGroup);
 
+        await waitForNextFrame();
+        setLoadingProgress(25, "Preparing lights and textures");
         setupEnvironment();
         setupLights();
         createMoon();
         createTextures();
         createIceTextures();
 
+        await waitForNextFrame();
+        setLoadingProgress(35, "Growing the tree");
         createFoliage();
+
+        await waitForNextFrame();
+        setLoadingProgress(48, "Adding tree decorations");
         createTrunk();
         createOrnaments();
         createGoldenSpirals();
         createStar();
+
+        await waitForNextFrame();
+        setLoadingProgress(63, "Creating snow and sparkling lights");
         createDust();
         createSnow();
         createGround();
         createStarField();
 
+        await waitForNextFrame();
+        setLoadingProgress(78, "Finishing the scene");
         createCableCars();
         createIceEffects();
 
         createDefaultPhotos();
 
-        if (DEFAULT_RESOURCES.model) loadModelFromUrl(DEFAULT_RESOURCES.model);
-
-        nickPoints = await buildNickJudyPoints(NICK_JUDY_IMAGE);
-        if (nickPoints) {
-          nickPoints.visible = false;
-          mainGroup.add(nickPoints);
-        }
-
+        await waitForNextFrame();
+        setLoadingProgress(88, "Preparing controls");
         setupPostProcessing();
         setupEvents();
         setupAudio();
@@ -1201,11 +1494,16 @@
         domTypewriter.signatureElement =
           document.getElementById("wish-signature");
 
+        await waitForNextFrame();
+        setLoadingProgress(96, "Starting the tree");
+        animate();
+        void initMediaPipe();
+        setLoadingProgress(100, "Ready!");
         const loader = document.getElementById("loader");
+        await waitForLoadingProgress();
+        await waitForMinimumLoaderTime();
         loader.style.opacity = 0;
         setTimeout(() => loader.remove(), 800);
-
-        animate();
       }
 
       // ==========================================
@@ -2067,8 +2365,17 @@
             const angle = Math.random() * Math.PI * 2;
             this.posTree.set(Math.cos(angle) * r, y, Math.sin(angle) * r);
             if (this.type === "PHOTO") {
-              this.posTree.y = (Math.random() - 0.5) * 12;
-              this.posTree.multiplyScalar(1.2);
+              const photoY = (Math.random() - 0.5) * 12;
+              const photoT = THREE.MathUtils.clamp((photoY + halfH) / h, 0, 1);
+              const photoRadius =
+                CONFIG.particles.treeRadius * (1 - photoT) +
+                1.2 +
+                Math.random() * 0.8;
+              this.posTree.set(
+                Math.cos(angle) * photoRadius,
+                photoY,
+                Math.sin(angle) * photoRadius
+              );
             }
           }
           let rScatter = 15 + Math.random() * 20;
@@ -2373,10 +2680,17 @@
         photo.position.z = 0.04;
         photo.position.y = bottomExtra * 0.25; // push up
 
+        const photoBack = new THREE.Mesh(photoGeo, photoMat);
+        photoBack.position.z = -0.04;
+        photoBack.position.y = photo.position.y;
+        photoBack.rotation.y = Math.PI;
+
         // Slight shadow / depth
         const group = new THREE.Group();
+        group.userData.photoTexture = texture;
         group.add(polaroid);
         group.add(photo);
+        group.add(photoBack);
 
         // Random slight tilt (nice)
         group.rotation.z = (Math.random() - 0.5) * 0.35;
@@ -2405,7 +2719,8 @@
         });
       }
 
-      function loadGifTextureFromArrayBuffer(arrayBuffer) {
+      async function loadGifTextureFromArrayBuffer(arrayBuffer) {
+        const { parseGIF, decompressFrames } = await import("gifuct-js");
         const gif = parseGIF(arrayBuffer);
         const frames = decompressFrames(gif, true);
 
@@ -2437,8 +2752,13 @@
 
             if (type.includes("gif") || name.endsWith(".gif")) {
               const buffer = await f.arrayBuffer();
-              const tex = loadGifTextureFromArrayBuffer(buffer);
+              const tex = await loadGifTextureFromArrayBuffer(buffer);
               addPhotoToScene(tex);
+              continue;
+            }
+
+            if (type.includes("video") || name.endsWith(".mp4")) {
+              addPhotoToScene(await loadVideoTextureFromFile(f));
               continue;
             }
 
@@ -2456,33 +2776,103 @@
         e.target.value = "";
       }
 
-      function createDefaultPhotos() {
+      async function loadDefaultPhoto(url, loader) {
+        if (url.toLowerCase().endsWith(".mp4")) return loadVideoTexture(url);
+
+        if (url.toLowerCase().endsWith(".gif")) {
+          const response = await fetch(url);
+          if (!response.ok) throw new Error("Network error");
+          return loadGifTextureFromArrayBuffer(await response.arrayBuffer());
+        }
+
+        return new Promise((resolve, reject) => {
+          loader.load(
+            url,
+            (texture) => {
+              texture.colorSpace = THREE.SRGBColorSpace;
+              texture.minFilter = THREE.LinearFilter;
+              texture.magFilter = THREE.LinearFilter;
+              resolve(texture);
+            },
+            undefined,
+            reject
+          );
+        });
+      }
+
+      function loadVideoTexture(url) {
+        return new Promise((resolve, reject) => {
+          const video = document.createElement("video");
+          video.muted = true;
+          video.loop = true;
+          video.playsInline = true;
+          video.preload = "metadata";
+
+          const cleanup = () => {
+            video.removeEventListener("loadeddata", handleLoaded);
+            video.removeEventListener("error", handleError);
+          };
+          const handleLoaded = () => {
+            cleanup();
+            const texture = new THREE.VideoTexture(video);
+            texture.colorSpace = THREE.SRGBColorSpace;
+            texture.minFilter = THREE.LinearFilter;
+            texture.magFilter = THREE.LinearFilter;
+            video.play().catch(() => {});
+            resolve(texture);
+          };
+          const handleError = () => {
+            cleanup();
+            video.pause();
+            video.removeAttribute("src");
+            video.load();
+            reject(new Error("Video load failed"));
+          };
+
+          video.addEventListener("loadeddata", handleLoaded, { once: true });
+          video.addEventListener("error", handleError, { once: true });
+          video.src = url;
+          video.load();
+        });
+      }
+
+      async function loadVideoTextureFromFile(file) {
+        const objectUrl = URL.createObjectURL(file);
+        try {
+          return await loadVideoTexture(objectUrl);
+        } catch (error) {
+          URL.revokeObjectURL(objectUrl);
+          throw error;
+        }
+      }
+
+      async function createDefaultPhotos() {
+        const generation = ++photoLoadingGeneration;
         const loader = new THREE.TextureLoader();
 
-        DEFAULT_RESOURCES.photos.forEach((url) => {
-          const isGif = url.toLowerCase().endsWith(".gif");
-          if (isGif) {
-            fetch(url)
-              .then((res) => {
-                if (!res.ok) throw new Error("Network error");
-                return res.arrayBuffer();
-              })
-              .then((buffer) => {
-                const tex = loadGifTextureFromArrayBuffer(buffer);
-                addPhotoToScene(tex);
-              })
-              .catch((err) =>
-                console.warn("Default GIF load failed:", url, err)
-              );
-          } else {
-            loader.load(url, (t) => {
-              t.colorSpace = THREE.SRGBColorSpace;
-              t.minFilter = THREE.LinearFilter;
-              t.magFilter = THREE.LinearFilter;
-              addPhotoToScene(t);
-            });
+        await loadInBatches(
+          DEFAULT_RESOURCES.photos.slice(),
+          PHOTO_LOAD_BATCH_SIZE,
+          async (url) => {
+            try {
+              return await loadDefaultPhoto(url, loader);
+            } catch (err) {
+              console.warn("Default photo load failed:", url, err);
+              return null;
+            }
+          },
+          (textures) => {
+            for (const texture of textures) {
+              if (!texture) continue;
+              if (generation !== photoLoadingGeneration) {
+                disposePhotoTexture(texture);
+                continue;
+              }
+              addPhotoToScene(texture);
+            }
+            return generation === photoLoadingGeneration;
           }
-        });
+        );
       }
 
       function handleModelUpload(e) {
@@ -2492,49 +2882,58 @@
         loadModelFromUrl(url);
       }
 
-      function loadModelFromUrl(url) {
-        const loader = new GLTFLoader();
-        loader.load(
-          url,
-          (gltf) => {
-            while (customModelGroup.children.length > 0) {
-              customModelGroup.remove(customModelGroup.children[0]);
+      async function loadModelFromUrl(url) {
+        try {
+          const { GLTFLoader } = await import("three/addons/loaders/GLTFLoader.js");
+          const loader = new GLTFLoader();
+          loader.load(
+            url,
+            (gltf) => {
+              while (customModelGroup.children.length > 0) {
+                customModelGroup.remove(customModelGroup.children[0]);
+              }
+
+              const model = gltf.scene;
+
+              const box = new THREE.Box3().setFromObject(model);
+              const size = new THREE.Vector3();
+              box.getSize(size);
+
+              const maxDim = Math.max(size.x, size.y, size.z);
+              const scale = 10.0 / maxDim;
+              model.scale.setScalar(scale);
+
+              model.rotation.y = Math.PI * 1.5;
+
+              box.setFromObject(model);
+              const center = new THREE.Vector3();
+              box.getCenter(center);
+
+              const offset = -12 - box.min.y;
+              model.position.y += offset;
+
+              model.position.x -= center.x;
+              model.position.z -= center.z;
+
+              customModelGroup.add(model);
+              customModelGroup.visible = false;
+            },
+            undefined,
+            (error) => {
+              console.warn("Failed to load model:", error);
             }
-
-            const model = gltf.scene;
-
-            const box = new THREE.Box3().setFromObject(model);
-            const size = new THREE.Vector3();
-            box.getSize(size);
-
-            const maxDim = Math.max(size.x, size.y, size.z);
-            const scale = 10.0 / maxDim;
-            model.scale.setScalar(scale);
-
-            model.rotation.y = Math.PI * 1.5;
-
-            box.setFromObject(model);
-            const center = new THREE.Vector3();
-            box.getCenter(center);
-
-            const offset = -12 - box.min.y;
-            model.position.y += offset;
-
-            model.position.x -= center.x;
-            model.position.z -= center.z;
-
-            customModelGroup.add(model);
-            customModelGroup.visible = false;
-          },
-          undefined,
-          (error) => {
-            console.warn("Failed to load model:", error);
-          }
-        );
+          );
+        } catch (error) {
+          console.warn("Failed to load model:", error);
+        }
       }
 
       function updateModelParticles(dt) {
         const isFestive = STATE.mode === "FESTIVE";
+        if (isFestive && DEFAULT_RESOURCES.model && !defaultModelLoadStarted) {
+          defaultModelLoadStarted = true;
+          void loadModelFromUrl(DEFAULT_RESOURCES.model);
+        }
         customModelGroup.visible = isFestive;
       }
 
@@ -2697,10 +3096,103 @@
       // ==========================================
       function setupEvents() {
         const canvas = renderer.domElement;
+        const featuredPhoto = document.getElementById("featured-photo");
+        const photoViewer = document.getElementById("featured-photo-viewer");
+        const photoViewerImage = photoViewer.querySelector("img");
+        const photoViewerCanvas = document.getElementById("photo-viewer-canvas");
+        const photoViewerCanvasContext = photoViewerCanvas.getContext("2d");
+        let photoViewerReturnFocus = null;
+        const closePhotoViewer = () => {
+          const video = photoViewer.querySelector("video.photo-viewer-video");
+          if (video) {
+            video.controls = false;
+            video.classList.remove("photo-viewer-video");
+            video.remove();
+          }
+          photoViewer.hidden = true;
+          photoViewerCanvas.hidden = true;
+          photoViewerImage.hidden = false;
+          if (photoViewerReturnFocus?.isConnected) photoViewerReturnFocus.focus();
+          photoViewerReturnFocus = null;
+        };
+
+        const openPhotoViewer = (texture = null, returnFocus = featuredPhoto) => {
+          photoViewerReturnFocus = returnFocus;
+          const video = texture?.image;
+          if (typeof video?.play === "function" && typeof video?.videoWidth === "number") {
+            photoViewerImage.hidden = true;
+            photoViewerCanvas.hidden = true;
+            video.classList.add("photo-viewer-video");
+            video.controls = true;
+            video.hidden = false;
+            photoViewer.append(video);
+            video.play().catch(() => {});
+          } else if (texture) {
+            const image = texture.image;
+            const width = image?.naturalWidth || image?.videoWidth || image?.width;
+            const height = image?.naturalHeight || image?.videoHeight || image?.height;
+            if (!width || !height || !photoViewerCanvasContext) return;
+            photoViewerCanvas.width = width;
+            photoViewerCanvas.height = height;
+            photoViewerCanvasContext.clearRect(0, 0, width, height);
+            photoViewerCanvasContext.drawImage(texture.image, 0, 0, width, height);
+            photoViewerImage.hidden = true;
+            photoViewerCanvas.hidden = false;
+          } else {
+            photoViewerImage.hidden = false;
+            photoViewerCanvas.hidden = true;
+          }
+          photoViewer.hidden = false;
+          document.getElementById("featured-photo-close").focus();
+        };
+
+        featuredPhoto.addEventListener("click", () => openPhotoViewer());
+        document
+          .getElementById("featured-photo-close")
+          .addEventListener("click", closePhotoViewer);
+        photoViewer.addEventListener("click", (event) => {
+          if (event.target === photoViewer) closePhotoViewer();
+        });
+        window.addEventListener("keydown", (event) => {
+          if (!photoViewer.hidden && event.key === "Escape") closePhotoViewer();
+        });
+
         const pauseAutoRotation = () => {
           STATE.pointer.autoRotateResumeAt =
             performance.now() + AUTO_ROTATION_PAUSE_MS;
         };
+
+        const photoRaycaster = new THREE.Raycaster();
+        const photoPointer = new THREE.Vector2();
+        function openTreePhotoAt(event) {
+          const bounds = canvas.getBoundingClientRect();
+          if (!bounds.width || !bounds.height) return false;
+          photoPointer.x = ((event.clientX - bounds.left) / bounds.width) * 2 - 1;
+          photoPointer.y = -((event.clientY - bounds.top) / bounds.height) * 2 + 1;
+          photoMeshGroup.updateWorldMatrix(true, true);
+          photoRaycaster.setFromCamera(photoPointer, camera);
+
+          const intersections = photoRaycaster.intersectObjects(
+            photoMeshGroup.children,
+            true
+          );
+          for (const intersection of intersections) {
+            let photoGroup = intersection.object;
+            while (
+              photoGroup &&
+              photoGroup !== photoMeshGroup &&
+              !photoGroup.userData?.photoTexture
+            ) {
+              photoGroup = photoGroup.parent;
+            }
+            const texture = photoGroup?.userData?.photoTexture;
+            if (!texture) continue;
+            openPhotoViewer(texture, null);
+            pauseAutoRotation();
+            return true;
+          }
+          return false;
+        }
 
         canvas.addEventListener("pointerdown", (event) => {
           if (event.button !== 0) return;
@@ -2710,6 +3202,8 @@
           STATE.pointer.id = event.pointerId;
           STATE.pointer.x = event.clientX;
           STATE.pointer.y = event.clientY;
+          STATE.pointer.startX = event.clientX;
+          STATE.pointer.startY = event.clientY;
           canvas.style.cursor = "grabbing";
           canvas.setPointerCapture(event.pointerId);
           event.preventDefault();
@@ -2737,10 +3231,16 @@
 
         const endPointerDrag = (event) => {
           if (event.pointerId !== STATE.pointer.id) return;
+          const clickDistance = Math.hypot(
+            event.clientX - STATE.pointer.startX,
+            event.clientY - STATE.pointer.startY
+          );
+          const isPhotoClick = event.type === "pointerup" && clickDistance < 8;
           pauseAutoRotation();
           STATE.pointer.dragging = false;
           STATE.pointer.id = null;
           canvas.style.cursor = "grab";
+          if (isPhotoClick) openTreePhotoAt(event);
         };
         canvas.addEventListener("pointerup", endPointerDrag);
         canvas.addEventListener("pointercancel", endPointerDrag);
@@ -2827,21 +3327,255 @@
       }
 
       // ==========================================
+      // MediaPipe
+      // ==========================================
+      async function initMediaPipe() {
+        try {
+          const { FilesetResolver, HandLandmarker } = await import(
+            "@mediapipe/tasks-vision"
+          );
+          handLandmarkerClass = HandLandmarker;
+          video = document.getElementById("webcam");
+          webcamCanvas = document.getElementById("webcam-preview");
+          webcamCtx = webcamCanvas.getContext("2d");
+          webcamCanvas.width = 160;
+          webcamCanvas.height = 120;
+
+          const vision = await FilesetResolver.forVisionTasks(
+            "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3/wasm"
+          );
+          handLandmarker = await HandLandmarker.createFromOptions(vision, {
+            baseOptions: {
+              modelAssetPath:
+                "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",
+              delegate: "GPU",
+            },
+            runningMode: "VIDEO",
+            numHands: 1, // ✅ keep 1 hand (as your current design)
+          });
+
+          if (navigator.mediaDevices?.getUserMedia) {
+            const stream = await navigator.mediaDevices.getUserMedia({
+              video: {
+                width: { ideal: 1280 },
+                height: { ideal: 720 },
+                frameRate: { ideal: 30, max: 30 },
+              },
+              audio: false,
+            });
+            video.srcObject = stream;
+            video.addEventListener("loadeddata", predictWebcam);
+          }
+        } catch (err) {
+          console.warn("MediaPipe Init Failed:", err);
+          const wrapper = document.getElementById("webcam-wrapper");
+          if (wrapper) wrapper.style.display = "none";
+        }
+      }
+
+      let lastVideoTime = -1;
+      async function predictWebcam() {
+        if (video.currentTime !== lastVideoTime) {
+          lastVideoTime = video.currentTime;
+          if (handLandmarker) {
+            const result = handLandmarker.detectForVideo(
+              video,
+              performance.now()
+            );
+            drawSkeleton(result);
+            processGestures(result);
+          }
+        }
+        requestAnimationFrame(predictWebcam);
+      }
+
+      function drawSkeleton(result) {
+        webcamCtx.clearRect(0, 0, webcamCanvas.width, webcamCanvas.height);
+        if (result.landmarks && result.landmarks.length > 0) {
+          const lm = result.landmarks[0];
+          const w = webcamCanvas.width;
+          const h = webcamCanvas.height;
+          webcamCtx.strokeStyle = "#eebb66";
+          webcamCtx.lineWidth = 2;
+          webcamCtx.fillStyle = "#ffffff";
+          const connections = handLandmarkerClass.HAND_CONNECTIONS;
+          for (let conn of connections) {
+            const v1 = lm[conn.start];
+            const v2 = lm[conn.end];
+            webcamCtx.beginPath();
+            webcamCtx.moveTo(v1.x * w, v1.y * h);
+            webcamCtx.lineTo(v2.x * w, v2.y * h);
+            webcamCtx.stroke();
+          }
+          for (let p of lm) {
+            webcamCtx.beginPath();
+            webcamCtx.arc(p.x * w, p.y * h, 2, 0, 2 * Math.PI);
+            webcamCtx.fill();
+          }
+        }
+      }
+
+      function processGestures(result) {
+        if (result.landmarks && result.landmarks.length > 0) {
+          const audio = document.getElementById("bg-music");
+          const iconSpan = document.querySelector("#music-toggle span");
+
+          // ✅ chỉ auto-play nếu user chưa chủ động pause
+          if (audio && audio.paused && !STATE.musicUserPaused) {
+            audio
+              .play()
+              .then(() => {
+                if (iconSpan) iconSpan.textContent = "♫";
+              })
+              .catch(() => {});
+          }
+        }
+        if (result.landmarks && result.landmarks.length > 0) {
+          STATE.hand.detected = true;
+          const lm = result.landmarks[0];
+          STATE.hand.x = (1 - lm[9].x - 0.5) * 2;
+          STATE.hand.y = (lm[9].y - 0.5) * 2;
+
+          const thumbTip = lm[4];
+          const indexTip = lm[8];
+          const indexPip = lm[6];
+          const middleTip = lm[12];
+          const middlePip = lm[10];
+          const ringTip = lm[16];
+          const ringPip = lm[14];
+          const pinkyTip = lm[20];
+          const pinkyPip = lm[18];
+
+          const pinchDist = Math.hypot(
+            thumbTip.x - indexTip.x,
+            thumbTip.y - indexTip.y
+          );
+
+          const indexExtended = indexTip.y < indexPip.y;
+          const middleExtended = middleTip.y < middlePip.y;
+          const ringExtended = ringTip.y < ringPip.y;
+          const pinkyExtended = pinkyTip.y < pinkyPip.y;
+
+          const middleCurled = middleTip.y > middlePip.y - 0.02;
+          const ringCurled = ringTip.y > ringPip.y - 0.02;
+          const pinkyCurled = pinkyTip.y > pinkyPip.y - 0.02;
+
+          const isVictory =
+            indexExtended && middleExtended && ringCurled && pinkyCurled;
+
+          const isOpen =
+            indexExtended && middleExtended && ringExtended && pinkyExtended;
+
+          const isFist =
+            !indexExtended &&
+            !middleExtended &&
+            !ringExtended &&
+            !pinkyExtended &&
+            pinchDist > 0.05;
+
+          // ✅ ONE FINGER (index) — trigger morph ONLY in ENDING
+          const isOneFinger =
+            indexExtended && middleCurled && ringCurled && pinkyCurled;
+
+          let currentScatterValue = 0;
+          if (foliageSystem && foliageSystem.material.uniforms.uScatter) {
+            currentScatterValue =
+              foliageSystem.material.uniforms.uScatter.value;
+          }
+
+          if (STATE.isEndingLocked) {
+            // ✅ In ending: wait one-finger hold to morph
+            if (!STATE.nickMorphTriggered) {
+              if (isOneFinger) {
+                if (!STATE.oneFingerStart)
+                  STATE.oneFingerStart = performance.now();
+                if (performance.now() - STATE.oneFingerStart > 250) {
+                  triggerNickMorph();
+                }
+              } else {
+                STATE.oneFingerStart = 0;
+              }
+            }
+          } else if (STATE.isFestiveLocked) {
+            if (isFist) {
+              STATE.isEndingLocked = true;
+            }
+          } else {
+            if (
+              isVictory &&
+              STATE.mode === "TREE" &&
+              currentScatterValue < 0.1
+            ) {
+              STATE.mode = "FESTIVE";
+              STATE.isFestiveLocked = true;
+              setBackground("BLUE");
+            } else if (pinchDist < 0.1) {
+              if (STATE.mode !== "FOCUS") {
+                STATE.prevMode = STATE.mode;
+                STATE.mode = "FOCUS";
+                const photos = particleSystem.filter((p) => p.type === "PHOTO");
+                if (photos.length)
+                  STATE.focusTarget =
+                    photos[Math.floor(Math.random() * photos.length)].mesh;
+              }
+            } else if (isOpen) {
+              STATE.mode = "SCATTER";
+              STATE.focusTarget = null;
+            } else {
+              if (STATE.mode === "FOCUS") {
+                STATE.mode = STATE.prevMode || "TREE";
+                STATE.focusTarget = null;
+              } else {
+                STATE.mode = "TREE";
+              }
+            }
+          }
+        } else {
+          STATE.hand.detected = false;
+          if (!STATE.isFestiveLocked) STATE.mode = "TREE";
+        }
+      }
+
+      // ==========================================
       // Typewriter
       // ==========================================
-      function triggerNickMorph() {
-        if (!nickPoints) return;
-        if (STATE.nickMorphTriggered) return;
+      async function ensureNickPoints() {
+        if (nickPoints) return nickPoints;
+        if (!nickPointsPromise) {
+          nickPointsPromise = buildNickJudyPoints(NICK_JUDY_IMAGE).then((points) => {
+            if (!points) return null;
+            points.visible = false;
+            mainGroup.add(points);
+            nickPoints = points;
+            return points;
+          });
+        }
+        return nickPointsPromise;
+      }
 
-        STATE.nickMorphTriggered = true;
-        nickMorph.active = true;
-        nickMorph.progress = 0;
-        nickMorph.opacity = 0;
+      async function triggerNickMorph() {
+        if (STATE.nickMorphTriggered || nickMorphLoading || nickMorphLoadFailed) return;
+        nickMorphLoading = true;
+        try {
+          const points = await ensureNickPoints();
+          if (!points) {
+            nickMorphLoadFailed = true;
+            return;
+          }
+          if (STATE.nickMorphTriggered) return;
 
-        nickPoints.visible = true;
+          STATE.nickMorphTriggered = true;
+          nickMorph.active = true;
+          nickMorph.progress = 0;
+          nickMorph.opacity = 0;
 
-        // ✅ Giữ nguyên logic/scene cũ, KHÔNG tắt treeGroup nữa.
-        // Nick & Judy đã depthTest=false + renderOrder=999 nên sẽ không bị đồ vàng che.
+          points.visible = true;
+
+          // ✅ Giữ nguyên logic/scene cũ, KHÔNG tắt treeGroup nữa.
+          // Nick & Judy đã depthTest=false + renderOrder=999 nên sẽ không bị đồ vàng che.
+        } finally {
+          nickMorphLoading = false;
+        }
       }
 
       function updateDOMTypewriter() {
@@ -2893,6 +3627,11 @@
 
         if (STATE.pointer.dragging) {
           // Pointer movement already updated the target rotation.
+        } else if (STATE.hand.detected) {
+          const targetRotY = STATE.hand.x * Math.PI * 0.5;
+          const targetRotX = STATE.hand.y * Math.PI * 0.2;
+          STATE.rotation.y += (targetRotY - STATE.rotation.y) * 3.0 * dt;
+          STATE.rotation.x += (targetRotX - STATE.rotation.x) * 3.0 * dt;
         } else if (performance.now() >= STATE.pointer.autoRotateResumeAt) {
           STATE.rotation.y += 0.1 * dt;
           STATE.rotation.x = THREE.MathUtils.lerp(STATE.rotation.x, 0, dt * 2);
@@ -3042,7 +3781,11 @@
         composer.render();
       }
 
-      init();
+      init().catch((error) => {
+        console.error("App initialization failed:", error);
+        const status = document.getElementById("loader-status");
+        if (status) status.textContent = "Could not start. Check your connection and refresh.";
+      });
     </script>
   </body>
 </html>

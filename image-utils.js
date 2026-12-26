@@ -9,6 +9,23 @@ export async function loadTextureFromObjectURL(file, loadTexture, addPhoto, urlA
   }
 }
 
+export async function loadInBatches(items, batchSize, loadItem, onBatchLoaded = () => {}) {
+  if (!Number.isInteger(batchSize) || batchSize < 1)
+    throw new RangeError("batchSize must be a positive integer");
+
+  for (let index = 0; index < items.length; index += batchSize) {
+    const batch = items.slice(index, index + batchSize);
+    const results = await Promise.all(batch.map((item) => loadItem(item)));
+    if ((await onBatchLoaded(results, index)) === false) return;
+  }
+}
+
+export function assetUrl(resourcePath) {
+  const value = String(resourcePath);
+  if (/^https:\/\//i.test(value)) return value;
+  return "./" + value.replace(/^\.?\//, "").split("/").map(encodeURIComponent).join("/");
+}
+
 export function getGifBackgroundColor(gif) {
   const logicalScreen = gif?.lsd;
   const colorTable = gif?.gct?.colors || gif?.gct || logicalScreen?.gct?.colors || logicalScreen?.gct;

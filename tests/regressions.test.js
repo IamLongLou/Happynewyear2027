@@ -7,7 +7,17 @@ import { spawn } from "node:child_process";
 import { once } from "node:events";
 import test from "node:test";
 import { withStagedFiles, writeJsonAtomically } from "../file-transactions.js";
-import { animateGifFrames, getGifBackgroundColor, loadTextureFromObjectURL } from "../image-utils.js";
+import {
+  animateGifFrames,
+  assetUrl,
+  getGifBackgroundColor,
+  loadTextureFromObjectURL,
+} from "../image-utils.js";
+import {
+  deleteSupabaseObject,
+  getSupabaseConfig,
+  uploadSupabaseObject,
+} from "../supabase-storage.js";
 
 class FakeContext {
   constructor(canvas, operations) {
@@ -164,10 +174,16 @@ test("config API removes photos on commit and restores them on write failure", a
     configPath,
     JSON.stringify({ photos: ["assets/photos/old.jpg"] })
   );
+  const videoPath = path.join(photoDirectory, "clip.mp4");
+  await fs.writeFile(videoPath, Buffer.from([0, 1, 2, 3, 4, 5]));
   await fs.copyFile(new URL("../server.js", import.meta.url), path.join(directory, "server.js"));
   await fs.copyFile(
     new URL("../file-transactions.js", import.meta.url),
     path.join(directory, "file-transactions.js")
+  );
+  await fs.copyFile(
+    new URL("../supabase-storage.js", import.meta.url),
+    path.join(directory, "supabase-storage.js")
   );
   await fs.writeFile(path.join(directory, "package.json"), '{"type":"module"}');
 
@@ -181,6 +197,24 @@ test("config API removes photos on commit and restores them on write failure", a
 
   try {
     await waitForServer(child, url);
+    await fs.writeFile(
+      configPath,
+      JSON.stringify({ photos: ["assets/photos/old.jpg", "assets/photos/clip.mp4"] })
+    );
+    const configWithVideo = await fetch(`${url}/api/config`);
+    assert.deepEqual((await configWithVideo.json()).photos, [
+      "assets/photos/old.jpg",
+      "assets/photos/clip.mp4",
+      "assets/photos/keep.jpg",
+    ]);
+    const videoResponse = await fetch(`${url}/assets/photos/clip.mp4`, {
+      headers: { Range: "bytes=0-3" },
+    });
+    assert.equal(videoResponse.status, 206);
+    assert.match(videoResponse.headers.get("content-type"), /^video\/mp4/);
+    assert.deepEqual(Buffer.from(await videoResponse.arrayBuffer()), Buffer.from([0, 1, 2, 3]));
+    await fs.rm(videoPath);
+
     const invalidConfig = "{invalid json";
     await fs.writeFile(configPath, invalidConfig);
     const invalidRead = await fetch(`${url}/api/config`);
@@ -200,6 +234,17 @@ test("config API removes photos on commit and restores them on write failure", a
     assert.deepEqual((await saved.json()).photos, ["assets/photos/keep.jpg"]);
     await assert.rejects(fs.access(oldPhotoPath));
     assert.equal(await fs.readFile(keptPhotoPath, "utf8"), "keep this photo");
+
+    const remotePhoto =
+      "https://example.supabase.co/storage/v1/object/public/xmas-photos/photos/memory.jpg";
+    const savedRemotePhoto = await fetch(`${url}/api/config`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ photos: [remotePhoto], removedPhotos: ["keep.jpg"] }),
+    });
+    assert.equal(savedRemotePhoto.status, 200);
+    assert.deepEqual((await savedRemotePhoto.json()).photos, [remotePhoto]);
+    await assert.rejects(fs.access(keptPhotoPath));
 
     const restorePhotoPath = path.join(photoDirectory, "restore.jpg");
     await fs.writeFile(restorePhotoPath, "keep this photo");
@@ -327,6 +372,93 @@ test("GIF background color comes from the logical screen global color table", ()
   );
 });
 
+test("remote asset URLs pass through unchanged while local paths are encoded", () => {
+  const remoteUrl = "https://example.supabase.co/photos/a%20photo.jpg";
+  assert.equal(assetUrl(remoteUrl), remoteUrl);
+  assert.equal(assetUrl("assets/photos/a photo.jpg"), "./assets/photos/a%20photo.jpg");
+});
+
+test("photo loading runs in bounded batches and preserves photo order", async () => {
+  const { loadInBatches } = await import("../image-utils.js");
+  const loadedBatches = [];
+  let activeLoads = 0;
+  let maxActiveLoads = 0;
+
+  await loadInBatches(
+    ["first", "second", "third", "fourth", "fifth"],
+    2,
+    async (photo) => {
+      activeLoads += 1;
+      maxActiveLoads = Math.max(maxActiveLoads, activeLoads);
+      await new Promise((resolve) => setTimeout(resolve, 1));
+      activeLoads -= 1;
+      return `${photo}-loaded`;
+    },
+    (batch) => loadedBatches.push(batch)
+  );
+
+  assert.equal(maxActiveLoads, 2);
+  assert.deepEqual(loadedBatches, [
+    ["first-loaded", "second-loaded"],
+    ["third-loaded", "fourth-loaded"],
+    ["fifth-loaded"],
+  ]);
+
+  const stoppedLoads = [];
+  await loadInBatches(
+    ["one", "two", "three"],
+    2,
+    async (photo) => {
+      stoppedLoads.push(photo);
+      return photo;
+    },
+    () => false
+  );
+  assert.deepEqual(stoppedLoads, ["one", "two"]);
+});
+
+test("Supabase Storage uploads and removes objects with server credentials", async () => {
+  const config = getSupabaseConfig({
+    SUPABASE_URL: "https://example.supabase.co/",
+    SUPABASE_SERVICE_ROLE_KEY: "secret-test-key",
+    SUPABASE_BUCKET: "xmas-photos",
+  });
+  const requests = [];
+  const fakeFetch = async (url, options) => {
+    requests.push({ url: String(url), options });
+    return { ok: true, status: 200, text: async () => "" };
+  };
+
+  const publicUrl = await uploadSupabaseObject(
+    config,
+    "photos/a photo.jpg",
+    Buffer.from("jpeg bytes"),
+    "image/jpeg",
+    fakeFetch
+  );
+  assert.equal(
+    publicUrl,
+    "https://example.supabase.co/storage/v1/object/public/xmas-photos/photos/a%20photo.jpg"
+  );
+  assert.equal(requests[0].options.method, "POST");
+  assert.equal(requests[0].options.headers.apikey, "secret-test-key");
+  assert.equal(requests[0].options.headers["x-upsert"], "false");
+
+  await deleteSupabaseObject(config, "photos/a photo.jpg", fakeFetch);
+  assert.equal(requests[1].options.method, "DELETE");
+  assert.deepEqual(JSON.parse(requests[1].options.body), {
+    prefixes: ["photos/a photo.jpg"],
+  });
+});
+
+test("Supabase configuration is optional locally but rejects incomplete credentials", () => {
+  assert.equal(getSupabaseConfig({}), null);
+  assert.throws(
+    () => getSupabaseConfig({ SUPABASE_URL: "https://example.supabase.co" }),
+    /SUPABASE_SERVICE_ROLE_KEY/
+  );
+});
+
 test("image object URLs are revoked after success and failure", async () => {
   const revoked = [];
   const added = [];
@@ -352,23 +484,139 @@ test("image object URLs are revoked after success and failure", async () => {
   assert.deepEqual(revoked, ["blob:test-image", "blob:test-image"]);
 });
 
-test("static hosting skips the config API and falls back to config.json", async () => {
+test("startup shows progress and defers optional media libraries", async () => {
   const html = await fs.readFile(new URL("../index.html", import.meta.url), "utf8");
-  const start = html.indexOf("async function loadConfig()");
-  const end = html.indexOf("function subtitleText()", start);
-  const loadConfig = html.slice(start, end);
 
+  assert.match(html, /id="loader-percent"/);
+  assert.match(html, /role="progressbar"/);
+  assert.match(html, /function setLoadingProgress/);
+  assert.match(html, /function animateLoadingProgress\(/);
+  assert.match(html, /const MIN_LOADER_DISPLAY_MS = 2500/);
+  assert.match(html, /await waitForLoadingProgress\(\)/);
+  assert.match(html, /await waitForMinimumLoaderTime\(\)/);
+  assert.match(html, /<audio id="bg-music" loop autoplay preload="auto"><\/audio>/);
+  assert.match(html, /const PHOTO_LOAD_BATCH_SIZE = 3;/);
+  assert.match(html, /await loadInBatches\(/);
   assert.match(
-    loadConfig,
-    /if \(\["localhost", "127\.0\.0\.1"\]\.includes\(window\.location\.hostname\)\)/
+    html,
+    /p\.mesh\.traverse\(\(o\) => \{[\s\S]*?o\.geometry\?\.dispose\?\.\(\);\s*\}\);/
   );
-  assert.match(loadConfig, /fetch\("\.\/config\.json"/);
+  assert.match(html, /await import\(\s*["']@mediapipe\/tasks-vision["']\s*\)/);
+  assert.match(html, /await import\("gifuct-js"\)/);
+  assert.match(html, /await import\("three\/addons\/loaders\/GLTFLoader\.js"\)/);
+  assert.doesNotMatch(html, /^\s*import\s+.*(?:@mediapipe|gifuct-js|GLTFLoader)/m);
 });
 
-test("tree rotation supports touch pointers without requesting camera access", async () => {
+test("public deployment publishes the static Happy New Year project", async () => {
+  const workflow = await fs.readFile(
+    new URL("../.github/workflows/pages.yml", import.meta.url),
+    "utf8"
+  );
+
+  assert.match(workflow, /name: Deploy site to GitHub Pages/);
+  assert.match(workflow, /cp index\.html config\.json site\//);
+  assert.match(workflow, /cp image-utils\.js site\//);
+  assert.match(workflow, /cp -R assets site\/assets/);
+  assert.match(workflow, /include-hidden-files:\s*true/);
+  assert.doesNotMatch(workflow, /password|pages-disabled|retirement notice/i);
+  await assert.rejects(fs.access(new URL("../functions/_middleware.js", import.meta.url)), {
+    code: "ENOENT",
+  });
+});
+
+test("welcome text is New Year only with bright golden-white colors", async () => {
+  const [html, config, server] = await Promise.all([
+    fs.readFile(new URL("../index.html", import.meta.url), "utf8"),
+    fs.readFile(new URL("../config.json", import.meta.url), "utf8"),
+    fs.readFile(new URL("../server.js", import.meta.url), "utf8"),
+  ]);
+
+  assert.match(html, /family=Montserrat:wght@400;500;600;700;800/);
+  assert.match(html, /font-family: "Montserrat", Arial, sans-serif/);
+  assert.match(html, /color: #fff6b0/);
+  assert.match(html, /rgba\(255, 252, 205, 0\.95\)/);
+  assert.match(html, /class="title-copy" data-text="HAPPY NEW YEAR">HAPPY NEW YEAR<\/span>/);
+  assert.doesNotMatch(html, /Christmas|Giáng Sinh|santa-hat|snowplow|snow-dump/i);
+  assert.match(config, /"wish": "Wishing you a bright and joyful New Year\."/);
+  assert.match(server, /wish: "Wishing you a bright and joyful New Year\."/);
+});
+
+test("featured photo opens in a dismissible viewer", async () => {
+  const html = await fs.readFile(new URL("../index.html", import.meta.url), "utf8");
+  const photo = await fs.stat(new URL("../assets/kin-cha-na-group.jpeg", import.meta.url));
+
+  assert.ok(photo.size > 0);
+  assert.match(
+    html,
+    /<h1>\s*<span class="title-copy" data-text="HAPPY NEW YEAR">HAPPY NEW YEAR<\/span>\s*<\/h1>/
+  );
+  assert.match(html, /id="featured-photo"[^>]*aria-haspopup="dialog"/);
+  assert.match(html, /id="featured-photo-viewer" hidden role="dialog" aria-modal="true"/);
+  assert.match(html, /photoViewer\.hidden = false/);
+  assert.match(html, /event\.target === photoViewer/);
+  assert.match(html, /event\.key === "Escape"/);
+});
+
+test("photos on the tree open in the viewer on click without treating drags as clicks", async () => {
   const html = await fs.readFile(new URL("../index.html", import.meta.url), "utf8");
 
-  assert.match(html, /#canvas-container canvas\s*\{[^}]*touch-action:\s*none/s);
-  assert.match(html, /canvas\.addEventListener\("pointermove"/);
-  assert.doesNotMatch(html, /getUserMedia|initMediaPipe|@mediapipe\/tasks-vision/);
+  assert.match(html, /id="photo-viewer-canvas" hidden/);
+  assert.match(html, /group\.userData\.photoTexture = texture/);
+  assert.match(html, /const photoRaycaster = new THREE\.Raycaster\(\)/);
+  assert.match(html, /function openTreePhotoAt\(event\)/);
+  assert.match(
+    html,
+    /intersectObjects\(\s*photoMeshGroup\.children,\s*true\s*\)/
+  );
+  assert.match(html, /photoViewerCanvasContext\.drawImage\(texture\.image/);
+  assert.match(html, /clickDistance < 8/);
+  assert.match(html, /const photoBack = new THREE\.Mesh\(photoGeo, photoMat\)/);
+  assert.match(html, /photoBack\.position\.z = -0\.04/);
+  assert.match(html, /photoBack\.rotation\.y = Math\.PI/);
+  assert.match(html, /group\.add\(photoBack\)/);
+});
+
+test("tree photos are positioned outside the foliage at their actual height", async () => {
+  const html = await fs.readFile(new URL("../index.html", import.meta.url), "utf8");
+
+  assert.match(
+    html,
+    /const photoT = THREE\.MathUtils\.clamp\(\(photoY \+ halfH\) \/ h, 0, 1\)/
+  );
+  assert.match(
+    html,
+    /const photoRadius =\s*CONFIG\.particles\.treeRadius \* \(1 - photoT\) \+\s*1\.2 \+\s*Math\.random\(\) \* 0\.8/
+  );
+  assert.match(
+    html,
+    /this\.posTree\.set\(\s*Math\.cos\(angle\) \* photoRadius,\s*photoY,\s*Math\.sin\(angle\) \* photoRadius\s*\)/
+  );
+});
+
+test("new memory photos and videos are present in the tree photo configuration", async () => {
+  const names = [
+    "photo_2026-11-15_09-17-59.jpg",
+    "IMG_20241115_234326.jpg",
+    "photo_2026-10-31_00-58-51.jpg",
+    "Bình Trọc hà đông 2.mp4",
+    "699873924_2210926319739408_8094223941709219772_n.jpg",
+    "472082161_951160649764166_6975922529673642612_n.jpg",
+    "708951436_987364203843335_8656466131644240510_n.jpg",
+    "image_20261108_224137.mp4",
+    ".trashed-1790611826-IMG_20241103_205126.jpg",
+    ".trashed-1790611826-received_2065590690616390.jpeg",
+    "photo_2026-11-15_02-02-41.jpg",
+  ];
+  const config = JSON.parse(await fs.readFile(new URL("../config.json", import.meta.url), "utf8"));
+  const html = await fs.readFile(new URL("../index.html", import.meta.url), "utf8");
+  const server = await fs.readFile(new URL("../server.js", import.meta.url), "utf8");
+
+  for (const name of names) {
+    assert.ok(config.photos.includes(`assets/photos/${name}`), `${name} is configured`);
+    const photo = await fs.stat(new URL(`../assets/photos/${encodeURIComponent(name)}`, import.meta.url));
+    assert.ok(photo.size > 0, `${name} is not empty`);
+  }
+  assert.match(html, /new THREE\.VideoTexture\(video\)/);
+  assert.match(html, /function loadVideoTexture\(/);
+  assert.match(server, /"\.mp4": "video\/mp4"/);
 });
